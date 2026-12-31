@@ -465,10 +465,10 @@ function nota(id){
  <p class="bilang">Terbilang: ${terbilang(total)}</p>
  <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]||'':'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
  <div class="ttd"><div>Konsumen<span>${e(s.nama)}</span></div><div>Teknisi<span>Azzam Cell</span></div></div>
- <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div></div>`;
+ <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div></div>`;
  $('#nota').scrollIntoView()}
 function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>
- <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div><div id="u${s.id}"></div></div>`}
+ <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div><div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
 function edit(id){
  const s=S.find(x=>x.id==id);
  $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
@@ -480,8 +480,8 @@ function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
 async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target);delete d.part;const lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
  d.selesai=selesai?lama.selesai||hari():null;
  await run(db.from('servis').update(d).eq('id',id));await load();nota(id)}
-async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;
- try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis')nota(r.id)}finally{ev.submitter.disabled=false}}
+async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
+ try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis'){nota(r.id);if(foto.length)await unggah(r.id,foto)}}finally{ev.submitter.disabled=false}}
 async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
 function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const k=['id','masuk','selesai','nama','merk','tipe','jenis','status','modal','dibayar','persen'];
@@ -494,6 +494,7 @@ Terima:()=>`<form class="panel" onsubmit="tambah(event,'servis')">
   <div class="fld"><div class="ic">${svg(IC.user)}</div><label>Nama Konsumen<input name="nama" required placeholder="Masukkan nama lengkap..."></label></div>
   <div class="fld"><div class="ic wa">${svg(IC.wa)}</div><label>Nomor WhatsApp<input name="wa" required inputmode="tel" placeholder="Contoh: 081234567890..."></label></div>
   <div class="fld"><div class="ic">${svg(IC.card)}</div><label>Merk HP<input name="merk" required list="merk" placeholder="Contoh: Samsung, Xiaomi..."></label></div>
+  <label>Foto kondisi HP (depan, belakang, lecet/retak)<input id="fotoTerima" type="file" accept="image/*" multiple></label>
   <datalist id="merk">${['Samsung','Xiaomi','Oppo','Vivo','Realme','Infinix','iPhone'].map(m=>`<option>${m}`).join('')}</datalist>
   <div class="fld"><div class="ic">${svg(IC.phone)}</div><label>Tipe HP<input name="tipe" required placeholder="Contoh: Galaxy A15..."></label></div>
   <div class="fld"><div class="ic">${svg(IC.clip)}</div><label>Jenis Kerusakan<select name="jenis" required><option value="" disabled selected>Pilih jenis kerusakan...</option>${GARANSI_KEYS.map(x=>`<option>${e(x)}</option>`).join('')}</select></label></div>
@@ -503,8 +504,7 @@ Terima:()=>`<form class="panel" onsubmit="tambah(event,'servis')">
   <button class="bigbtn">${svg(IC.plane)}<span>Terima HP & Buat Tanda Terima</span>${svg(IC.chev,'chev')}</button>
  </div></form>`,
 Servis:()=>`<section class="panel"><div class="ph"><span class="phi">${svg(IC.chart)}</span><b>Ringkasan Data</b><i class="sl"></i></div>
- <div class="tiles">${[['Diterima','t1','down'],['Proses','t2','gear'],['Berhasil','t3','check'],['Return','t4','ret']].map(([st,c,ik])=>`<div class="tile ${c}"><div class="cir">${svg(IC[ik])}</div><b>${st}</b><i>(${S.filter(s=>s.status==st).length})</i></div>`).join('')}</div></section>`+
- ['Diterima','Proses','Berhasil','Return'].map(st=>{const l=S.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join(''),
+ <div class="tiles">${[['Diterima','t1','down'],['Proses','t2','gear'],['Berhasil','t3','check'],['Return','t4','ret']].map(([st,c,ik])=>`<div class="tile ${c}"><div class="cir">${svg(IC[ik])}</div><b>${st}</b><i>(${S.filter(s=>s.status==st).length})</i></div>`).join('')}</div></section>`+pengingat()+`<label>Cari nama, nomor WA, atau nomor nota<input type="search" value="${e(cariS)}" oninput="cariS=this.value;daftarServis()"></label><div id="daftarServis"></div>`,
 Harga:()=>`<form class="panel" onsubmit="tambah(event,'pembelian')">
  <div class="ph"><span class="phi">${svg(IC.cart)}</span><b>Input Data Penjualan</b><i class="sl"></i></div>
  <div class="pb">
@@ -604,12 +604,47 @@ function footer(k){const f=$('#ftr');
  f.innerHTML=k=='terima'
   ?`<span class="ft-ic">${FTI.store}${FTI.shield}</span><span class="ft-t">${x.t}<i>|</i>${x.s}</span><span class="ft-ic">${FTI.bars}</span>`
   :`<span class="ft-t plain">${x.t}<i>|</i>${x.s}</span>`}
+/* cari, garansi, pengingat ambil, foto */
+const HARI_GARANSI={'LCD / Layar':7,'Baterai':30,'Konektor cas':14,'Software':3,'Mati total':7,'Lainnya':7};
+let cariS='',K=[];
+const lewat=d=>Math.round((Date.parse(hari())-Date.parse(String(d).slice(0,10)))/864e5);
+const belumAmbil=()=>S.filter(s=>['Berhasil','Return'].includes(s.status)&&!s.diambil&&s.selesai&&lewat(s.selesai)>3);
+function cocok(s,q){q=q.trim().toLowerCase();if(!q)return true;
+ const d=q.replace(/\D/g,''),hp=v=>String(v||'').replace(/\D/g,'').replace(/^(62|0)/,'');
+ return (s.nama+' '+no(s)).toLowerCase().includes(q)||(/^[\d\s+-]+$/.test(q)&&d.length>=4&&hp(s.wa).includes(hp(d)))}
+function daftarServis(){const f=S.filter(s=>cocok(s,cariS));
+ $('#daftarServis').innerHTML=['Diterima','Proses','Berhasil','Return'].map(st=>{const l=f.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join('')}
+function pengingat(){const l=belumAmbil();if(!l.length)return '';
+ return `<h3>Belum diambil lebih dari 3 hari (${l.length})</h3>`+l.map(s=>{const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),
+  t=`Halo ${s.nama}, dari Azzam Cell Harjamukti. HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'bisa diambil kembali':'sudah selesai'} sejak ${lewat(s.selesai)} hari lalu. Mohon segera diambil ya. Terima kasih.`;
+  return `<div class="card"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><div>${no(s)} · ${lewat(s.selesai)} hari</div><div class="acts"><a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Ingatkan via WhatsApp</a><button class="alt" onclick="diambil(${s.id})">Sudah diambil</button></div></div>`}).join('')}
+async function diambil(id){const d=await run(db.from('servis').update({diambil:hari()}).eq('id',id).select());
+ if(!d.length)return popup('Gagal','Data tidak tersimpan.');await load()}
+async function garansi(id){const s=S.find(x=>x.id==id),lama=HARI_GARANSI[s.jenis]||0,mulai=s.diambil||s.selesai;
+ let h;if(s.status!='Berhasil'||!mulai)h='Belum ada garansi: servis belum berhasil.';else if(!lama)h='Jenis servis ini tanpa garansi.';
+ else{const sisa=lama-lewat(mulai);h=sisa>=0?`MASIH BERLAKU (sisa ${sisa} hari)`:`SUDAH HABIS (${-sisa} hari lalu)`}
+ K=await run(db.from('klaim').select('*').eq('servis_id',id).order('id',{ascending:false}));
+ $('#garansiBox').innerHTML=`<div class="card"><b>${h}</b><div>${e(GARANSI[s.jenis]||'')}</div>${K.map(k=>`<div>${k.tanggal}: ${e(k.catatan)}</div>`).join('')}
+ <form onsubmit="simpanKlaim(event,${id})"><label>Catatan klaim<input name="catatan" required></label><button>Simpan klaim</button></form></div>`}
+async function simpanKlaim(ev,id){ev.preventDefault();await run(db.from('klaim').insert({servis_id:id,tanggal:hari(),catatan:data(ev.target).catatan}));await garansi(id)}
+/* foto disimpan di bucket privat 'foto', satu folder per servis */
+function kecilkan(file){return new Promise((ok,gagal)=>{const i=new Image(),u=URL.createObjectURL(file);
+ i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;
+  c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):gagal(Error('foto')),'image/jpeg',.75)};
+ i.onerror=()=>gagal(Error('foto'));i.src=u})}
+async function unggah(id,files){try{let n=0;for(const f of files){const{error}=await db.storage.from('foto').upload(`${id}/${Date.now()}-${n++}.jpg`,await kecilkan(f),{contentType:'image/jpeg'});if(error)throw error}
+ return true}catch(x){popup('Foto gagal disimpan',x.message);return false}}
+async function lihatFoto(id){const box=$('#f'+id),st=db.storage.from('foto');
+ const{data:l,error}=await st.list(String(id));if(error)return popup('Gagal',error.message);
+ let u=[];if(l.length){const r=await st.createSignedUrls(l.map(f=>id+'/'+f.name),3600);if(r.error)return popup('Gagal',r.error.message);u=r.data}
+ box.innerHTML=(u.map(x=>`<a target="_blank" href="${e(x.signedUrl)}"><img src="${e(x.signedUrl)}" alt="Foto HP" style="width:96px;height:96px;object-fit:cover;margin:4px;border-radius:8px"></a>`).join('')||'<p>Belum ada foto.</p>')+
+ `<label>Tambah foto<input type="file" accept="image/*" multiple onchange="unggah(${id},this.files).then(ok=>ok&&lihatFoto(${id}))"></label>`}
 function render(){document.body.classList.remove('auth');
  try{localStorage.setItem('azzam_tab',tab)}catch(_){}
  $('#nav').innerHTML=Object.keys(V).map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
  $('#app').style.maxWidth=LEBAR[tab]+'px';
  $('#app').innerHTML=V[tab]();
- if(tab=='Harga')daftar();
+ if(tab=='Harga')daftar();if(tab=='Servis')daftarServis();
  footer(tab=='Terima'?'terima':null)}
 async function login(ev){ev.preventDefault();const d=data(ev.target);
  if(!['azzam','azzam@azzamcell.app'].includes(d.user.trim().toLowerCase()))return popup('Gagal masuk','User atau password Anda salah.');

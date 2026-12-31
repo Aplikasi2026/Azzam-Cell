@@ -14,8 +14,7 @@ input{flex:1;min-width:0;font:inherit;padding:10px;border:1px solid #b9cbee;bord
 <div id="chat" aria-live="polite"></div><div id="aksi"></div></main>
 <script>
 /* ISI DI SINI */
-const WA_TOKO='';   // contoh: '6281234567890'
-const JASA={'LCD / Layar':0,'Baterai':0,'Konektor cas':0}; // jasa pasang (Rp), 0 = belum diisi
+const WA_TOKO='6289667244008';
 
 const db=supabase.createClient('https://bgrynaxgtjlclmyqfskp.supabase.co','sb_publishable_kzS9jwXu2265kZuNSP8DbQ_qKJ5qmSo',{auth:{persistSession:false}});
 const K={
@@ -29,7 +28,7 @@ const K={
 const chat=document.getElementById('chat'),aksi=document.getElementById('aksi'),rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
 function pesan(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;chat.append(d);chat.scrollTop=chat.scrollHeight;return d}
 function tombol(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;aksi.append(b)}
-function mulai(){chat.innerHTML='';pesan('Halo! Saya asisten otomatis Azzam Cell. Apa merk dan tipe HP Anda?');tanyaTipe()}
+function mulai(){chat.innerHTML='';pesan('Halo! Saya asisten otomatis Azzam Cell. Apa merk dan tipe HP Anda?');tanyaTipe();tombol('Cek status servis',cekStatus)}
 function tanyaTipe(){aksi.innerHTML='<form style="display:flex;gap:8px;width:100%"><input required minlength="2" maxlength="50" placeholder="Contoh: Samsung A15" aria-label="Merk dan tipe HP"><button>Kirim</button></form>';
  aksi.firstChild.onsubmit=ev=>{ev.preventDefault();const t=ev.target[0].value.trim();if(!t)return;pesan(t,true);tanyaKeluhan(t)}}
 function tanyaKeluhan(tipe){pesan('Apa keluhannya?');aksi.innerHTML='';Object.keys(K).forEach(k=>tombol(k,()=>jawab(tipe,k)))}
@@ -40,12 +39,17 @@ async function jawab(tipe,k){const x=K[k];aksi.innerHTML='';pesan(k,true);pesan(
   try{let{data,error}=await db.rpc('cek_harga',{p_tipe:tipe,p_kata:x.cari});
    if(!error&&!data.length&&merk.test(tipe))({data,error}=await db.rpc('cek_harga',{p_tipe:tipe.replace(merk,''),p_kata:x.cari}));
    if(error)throw error;
-   const j=JASA[k]||0;
-   h=data.length?'Perkiraan biaya'+(j?' (termasuk jasa pasang)':' (belum termasuk jasa pasang)')+':\n'+data.map(d=>'• '+d.nama+': '+rp(+d.harga+j)).join('\n'):'Harga untuk tipe ini belum ada di daftar. Silakan tanyakan ke toko.';
+   h=data.length?'Perkiraan biaya (sudah termasuk jasa pasang):\n'+data.map(d=>'• '+d.nama+': '+rp(+d.harga)).join('\n'):'Harga untuk tipe ini belum ada di daftar. Silakan tanyakan ke toko.';
   }catch(_){h='Harga belum bisa dicek sekarang. Silakan tanyakan ke toko.'}
   tunggu.remove()}
  pesan(h+'\n\n'+x.g+'\n\nHarga pasti setelah HP diperiksa.');
  if(WA_TOKO){const a=document.createElement('a');a.className='btn';a.target='_blank';a.textContent='Lanjut ke WhatsApp';a.href='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`Halo Azzam Cell, saya mau servis ${tipe}, keluhan: ${k}.`);aksi.append(a)}
  tombol('Tanya lagi',mulai)}
+function cekStatus(){pesan('Masukkan nomor nota dan 4 angka terakhir nomor WhatsApp Anda.');
+ aksi.innerHTML='<form style="display:flex;gap:8px;flex-wrap:wrap;width:100%"><input required placeholder="No. nota, contoh: AC-00012" aria-label="Nomor nota"><input required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 angka WA" aria-label="4 angka terakhir WA"><button>Cek</button></form>';
+ aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const n=+ev.target[0].value.replace(/\D/g,''),h=ev.target[1].value;aksi.innerHTML='';
+  const{data,error}=await db.rpc('cek_status',{p_id:n,p_hp:h}),s=data&&data[0];
+  pesan(error?'Status belum bisa dicek sekarang.':!s?'Data tidak ditemukan. Periksa lagi nomornya.':`${s.perangkat}\nStatus: ${s.status}${s.status=='Proses'&&s.progres?' ('+s.progres+')':''}\nTanggal masuk: ${s.masuk}${s.selesai?'\nSelesai: '+s.selesai:''}${s.diambil?'\nSudah diambil: '+s.diambil:''}`);
+  tombol('Kembali',mulai)}}
 mulai();
 </script></body></html>
