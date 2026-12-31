@@ -378,7 +378,12 @@ nav button{padding:8px 2px;gap:4px;border-radius:13px}nav button svg{width:21px;
  body.auth .login .fld input{height:42px}
  body.auth .login .bigbtn{height:44px;margin-top:2px}
 }
-</style></head><body>
+</style><style>
+/* cahaya biru berkedip di belakang logo */
+@keyframes kedip{0%,100%{filter:drop-shadow(0 0 3px #1d8ff2)}50%{filter:drop-shadow(0 0 8px #00a2ff) drop-shadow(0 0 20px #00a2ff)}}
+#hd img,.pop img{animation:kedip 1.4s ease-in-out infinite}
+</style>
+</head><body>
 <div class="bgw" aria-hidden="true"><svg viewBox="0 0 1311 300" preserveAspectRatio="none"><path d="M0,120 C300,40 600,160 900,90 S1200,40 1311,80 L1311,300 L0,300Z" fill="#8cc3ff" opacity=".35"/><path d="M0,160 C350,90 700,200 1000,140 S1250,110 1311,140 L1311,300 L0,300Z" fill="#2d7ff0" opacity=".6"/><path d="M0,210 C300,160 650,240 950,200 S1250,170 1311,190 L1311,300 L0,300Z" fill="#0b57d0"/><path d="M0,250 C400,210 800,280 1311,240 L1311,300 L0,300Z" fill="#0a2a6e"/></svg></div>
 <div class="dotl" aria-hidden="true"></div><div class="dotr" aria-hidden="true"></div>
 <header id="hd"><img src="logo.png" alt="Azzam Cell Harjamukti - Solusi Digital, Lebih Dekat dengan Anda" width="900" height="600"></header>
