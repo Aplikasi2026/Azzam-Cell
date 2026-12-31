@@ -215,6 +215,88 @@ nav button span{font-size:clamp(12px,1.3vw,17px);line-height:1}
  .ft-t{white-space:normal}
  .ft-t i{margin:0 6px}
 }
+/* ===== PHONE POLISH (<=560px) ===== */
+@media (max-width:560px){
+ #app{padding:0 14px}
+ #app>*{margin-left:0;margin-right:0}
+ .panel{border-radius:18px;margin-bottom:18px}
+ .ph{height:54px;gap:12px;padding:0 16px}
+ .ph b{font-size:15px;line-height:1.25}
+ .fld.big label>input{height:42px}
+ .phi{width:32px;height:32px}
+ .phi svg{width:22px;height:22px}
+ .ph .sl{right:16px;width:44px;height:20px;top:17px}
+ .pb{padding:16px 14px 18px}
+ .fld{grid-template-columns:44px minmax(0,1fr);gap:12px;margin-bottom:12px}
+ .fld label{font-size:13px}
+ .fld label>input,.fld label>select,.fld label>.money{margin-top:5px}
+ .ic{width:44px;height:44px;border-radius:12px}
+ .ic svg{width:22px;height:22px}
+ input,select{height:42px;font-size:14px;padding:0 12px;border-radius:9px}
+ select{padding-right:34px;background-size:16px;background-position:right 12px center}
+ .money input{padding-left:44px}
+ .money b{left:12px;font-size:13px}
+ .bigbtn{height:46px;font-size:15px;margin-top:18px;border-radius:10px;gap:8px}
+ .bigbtn svg{width:20px;height:20px}
+ .bigbtn .chev{width:18px;height:18px;right:14px}
+ .bigbtn.xl{height:50px;font-size:16px;border-radius:12px}
+ .bigbtn.md{height:46px;font-size:15px;border-radius:12px}
+ .fld.big{grid-template-columns:56px minmax(0,1fr);gap:12px;margin-bottom:14px}
+ .ic.hal{width:56px;height:56px}
+ .ic.hal span{width:38px;height:38px;border-radius:10px}
+ .ic.hal svg{width:20px;height:20px}
+ .fld.lite{grid-template-columns:24px minmax(0,1fr);gap:10px;margin-bottom:12px}
+ .fld.lite svg{width:22px;height:22px}
+ .fld.lite label>input,.fld.lite>input{height:42px}
+ .tiles{grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+ .tile{height:150px;border-radius:14px;padding-top:10px}
+ .tile .cir{width:52px;height:52px}
+ .tile .cir svg{width:26px;height:26px}
+ .tile b{font-size:14px;margin-top:10px}
+ .tile i{font-size:22px;margin-top:2px}
+ .tile::after{height:50px;bottom:-24px}
+ .srow{padding:14px;gap:12px}
+ .cirb{width:40px;height:40px}
+ .cirb svg{width:20px;height:20px}
+ .sbox label{font-size:14px}
+ .sin input{height:40px;padding-left:40px;border-radius:20px}
+ .sin svg{left:14px;width:18px;height:18px}
+ .sumwrap{padding:10px 14px 12px}
+ .sumrow{grid-template-columns:24px minmax(0,1fr) auto;gap:10px;height:38px}
+ .sumrow>span:first-child svg{width:20px;height:20px}
+ .sumrow .lbl{font-size:13px}
+ .sumrow .val{min-width:0;height:30px;font-size:13px;padding:0 10px;border-radius:7px}
+ .btnlite{height:42px;font-size:14px;padding:0 16px;width:100%;justify-content:center;border-radius:10px;margin:12px 0 4px}
+ .btnlite svg{width:20px;height:20px}
+ .pbsm{padding:10px 14px 12px}
+ .pbcol{padding:14px 14px 16px}
+ .login .pb{padding:20px 14px 22px}
+ .login .ph{height:58px}
+ .login .ph b{font-size:18px}
+ .login .phi svg{width:26px;height:26px}
+ .login .fld{grid-template-columns:48px minmax(0,1fr);gap:10px;margin-bottom:12px}
+ .login .ic.round{width:48px;height:48px}
+ .login .ic.round svg{width:22px;height:22px}
+ .login .fld input{height:46px;font-size:15px;padding:0 14px}
+ .login .bigbtn{height:48px;font-size:16px;margin-top:6px}
+ .login .bigbtn svg{width:22px;height:22px}
+ h3{font-size:15px;margin:18px 2px 8px}
+ .card{padding:14px 16px;border-radius:14px}
+ .card .row{font-size:14px}
+ .acts button,.acts .btn{padding:8px 12px;font-size:12px;border-radius:9px}
+ #hd{height:128px;padding-bottom:24px}
+ .hd-sw{height:24px}
+ .hd-name{font-size:21px}
+ .ft-t.plain{line-height:1.5}
+ .ft-t.plain i{display:block;height:0;margin:0;overflow:hidden}
+ .hd-tag{font-size:11px;margin-top:4px}
+ .logo{width:50px;height:42px}
+ nav{bottom:8px;padding:5px 4px;border-radius:24px;width:calc(100% - 20px)}
+ nav button{padding:8px 2px;gap:4px;border-radius:18px}
+ nav button svg{width:22px;height:22px}
+ nav button span{font-size:11px;font-weight:700}
+ #ftr{font-size:11px;padding:10px 14px}
+}
 @media (max-width:560px){
  .hd-phones,.hd-dots{display:none}
  .hd-name{font-size:22px}
@@ -253,7 +335,10 @@ const KEY='sb_publishable_kzS9jwXu2265kZuNSP8DbQ_qKJ5qmSo';
 const db=supabase.createClient(URL_DB,KEY);
 const GARANSI={'LCD / Layar':'Garansi 7 hari. Tidak berlaku jika pecah, tertekan, atau kena air.','Baterai':'Garansi 30 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.','Konektor cas':'Garansi 14 hari. Tidak berlaku jika kemasukan air atau patah.','Software':'Garansi 3 hari. Data hasil reset tidak dapat dijamin.','Mati total':'Garansi 7 hari untuk kerusakan yang sama.','Kena air':'Tanpa garansi karena korosi dapat muncul kembali.','Lainnya':'Garansi 7 hari untuk bagian yang diperbaiki.'};
 const PROGRES=['Sedang dicek','Menunggu sparepart','Proses bongkar','Proses perekatan lem pada LCD','Proses solder','Proses instal software','Uji coba fungsi'];
-let S=[],B=[],P=[],tab='Terima',bulan=hari().slice(0,7),cari='';
+let S=[],B=[],P=[],bulan=hari().slice(0,7),cari='';
+const TABS=['Terima','Servis','Harga','Keuangan'];
+let tab='Terima';
+try{const t=localStorage.getItem('azzam_tab');if(TABS.includes(t))tab=t}catch(_){}
 const LEBAR={Terima:800,Servis:1090,Harga:1020,Keuangan:915,Login:561};
 const FT={terima:{t:'© 2025 Azzam Cell Harjamukti',s:'Pelayanan Cepat, Harga Bersahabat'},login:{t:'© 2026 Azzam Cell Harjamukti',s:'Solusi Digital untuk Masa Depan Anda'}};
 const FTI={store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5l1.6-5h13.8l1.6 5z"/><path d="M4.5 9.5V20h15V9.5"/><path d="M9.5 20v-5.5h5V20"/><path d="M3.5 9.5c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',bars:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="14" width="3.5" height="7" rx="1"/><rect x="8.5" y="10" width="3.5" height="11" rx="1"/><rect x="14" y="6" width="3.5" height="15" rx="1"/><rect x="19.5" y="2" width="3.5" height="19" rx="1"/></svg>'};
@@ -394,6 +479,7 @@ function footer(k){const f=$('#ftr');
   ?`<span class="ft-ic">${FTI.store}${FTI.shield}</span><span class="ft-t">${x.t}<i>|</i>${x.s}</span><span class="ft-ic">${FTI.bars}</span>`
   :`<span class="ft-t plain">${x.t}<i>|</i>${x.s}</span>`}
 function render(){document.body.classList.remove('auth');
+ try{localStorage.setItem('azzam_tab',tab)}catch(_){}
  $('#nav').innerHTML=Object.keys(V).map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
  $('#app').style.maxWidth=LEBAR[tab]+'px';
  $('#app').innerHTML=V[tab]();
