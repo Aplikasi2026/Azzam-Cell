@@ -824,5 +824,8 @@ function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('
   <button class="bigbtn">${svg(IC.login)}<span>Masuk</span></button>
  </div></form>`;
  footer('login')}
+/* form login langsung tampil; jika ada sesi tersimpan, tampilkan 'Memuat...' sambil cek sesi */
+let adaSesi=false;try{adaSesi=Object.keys(localStorage).some(k=>k.startsWith('sb-')&&k.endsWith('-auth-token'))}catch(_){}
+if(!adaSesi)vLogin();else $('#app').innerHTML='<p style="text-align:center;padding:40px">Memuat...</p>';
 db.auth.getSession().then(({data:d})=>d.session?load():vLogin());
 </script></body></html>
