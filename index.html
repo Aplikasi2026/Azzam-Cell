@@ -320,9 +320,28 @@ nav button span{font-size:clamp(12px,1.3vw,17px);line-height:1}
 #hd::before{display:none}
 #hd img{display:block;width:auto;height:auto;max-width:100%;max-height:200px}
 body.auth #hd img{max-height:280px}
-#nota .lg{display:block;width:260px;max-width:80%;height:auto;margin:0 auto 6px}
-#nota .jdl{text-align:center;font-weight:800}
-@media print{#nota .lg{width:65mm}}
+#nota{max-width:560px;padding:28px 26px;border:1px solid #d5dbe6;border-top:6px solid #0a2a6e;border-radius:4px;color:#1a1f2b;font-size:13px;line-height:1.45}
+#nota .kop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:14px;border-bottom:2px solid #0a2a6e}
+#nota .lg{display:block;width:128px;height:auto}
+#nota .toko{font-size:11px;color:#5b6475;margin-top:4px}
+#nota .judul{text-align:right}
+#nota h2{font-size:21px;font-weight:800;color:#0a2a6e;margin-bottom:6px}
+#nota .judul div{font-size:12px}
+#nota .pihak{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+#nota .pihak small{display:block;font-size:11px;color:#5b6475;margin-bottom:3px}
+#nota .pihak b{display:block;font-size:14px}
+#nota table{width:100%;border-collapse:collapse}
+#nota th{background:#0a2a6e;color:#fff;text-align:left;font-size:12px;padding:8px 10px}
+#nota td{padding:10px;border-bottom:1px solid #d5dbe6;vertical-align:top;overflow-wrap:anywhere}
+#nota .num{text-align:right;white-space:nowrap}
+#nota td small{display:block;color:#5b6475;font-size:12px;margin-top:3px}
+#nota tfoot td{font-weight:800;font-size:16px;color:#0a2a6e;background:#eef2f9;border-bottom:2px solid #0a2a6e}
+#nota .bilang{font-size:12px;font-style:italic;margin:8px 0 0}
+#nota .ket{margin:16px 0 0;font-size:12px;color:#3d4556}
+#nota .ttd{display:flex;justify-content:space-between;margin-top:26px;text-align:center}
+#nota .ttd div{width:150px}
+#nota .ttd span{display:block;border-top:1px solid #1a1f2b;margin-top:52px;padding-top:4px}
+@media print{#nota{padding:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}#nota .lg{width:34mm}}
 </style></head><body>
 <div class="bgw" aria-hidden="true"><svg viewBox="0 0 1311 300" preserveAspectRatio="none"><path d="M0,120 C300,40 600,160 900,90 S1200,40 1311,80 L1311,300 L0,300Z" fill="#8cc3ff" opacity=".35"/><path d="M0,160 C350,90 700,200 1000,140 S1250,110 1311,140 L1311,300 L0,300Z" fill="#2d7ff0" opacity=".6"/><path d="M0,210 C300,160 650,240 950,200 S1250,170 1311,190 L1311,300 L0,300Z" fill="#0b57d0"/><path d="M0,250 C400,210 800,280 1311,240 L1311,300 L0,300Z" fill="#0a2a6e"/></svg></div>
 <div class="dotl" aria-hidden="true"></div><div class="dotr" aria-hidden="true"></div>
@@ -410,14 +429,23 @@ function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
  const isi={Diterima:`HP Anda sudah kami terima. Konfirmasi kerusakan: ${s.jenis} - ${s.keluhan}. Estimasi biaya: ${rp(s.estimasi)}. Balas SETUJU agar kami lanjutkan pengerjaannya.`,Proses:`Update perbaikan: ${s.progres}.`,Berhasil:`HP Anda sudah selesai diperbaiki. Total: ${rp(s.dibayar)}. Sudah bisa Anda ambil. ${GARANSI[s.jenis]}`,Return:`Mohon maaf, HP Anda tidak bisa kami perbaiki${s.alasan?': '+s.alasan:''}. Silakan diambil kembali. Biaya: ${rp(s.dibayar)}.`}[s.status];
  return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo ${s.nama}, dari Azzam Cell Harjamukti.\nNo. nota ${no(s)} (${s.merk} ${s.tipe})\n${isi}\nTerima kasih.`)}
+function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+ const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
+ return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
 function nota(id){
- const s=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(s.status);
- const r=(a,b)=>`<div class="row"><span>${a}</span><b>${e(b)}</b></div>`;
- $('#notaBox').innerHTML=`<div id="nota"><img class="lg" src="logo.png" alt="Azzam Cell Harjamukti"><div class="jdl">${selesai?'Kwitansi':'Tanda terima servis'} ${no(s)}</div><hr>
- ${r('Tanggal masuk',s.masuk)}${selesai?r('Tanggal selesai',s.selesai):''}${r('Konsumen',s.nama)}${r('WhatsApp',s.wa)}${r('HP',s.merk+' '+s.tipe)}${r('Kerusakan',s.jenis)}${r('Keterangan',s.keluhan)}${r('Kelengkapan',s.kelengkapan||'-')}${r('Status',s.status=='Return'?'Tidak bisa diperbaiki':s.status)}<hr>
- ${selesai?r('Total dibayar',rp(s.dibayar)):r('Estimasi biaya',rp(s.estimasi))}
- <p>${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]:'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
- <div class="row" style="margin-top:30px;text-align:center"><span>Konsumen<br><br><br>(.................)</span><span>Teknisi<br><br><br>(.................)</span></div>
+ const s=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(s.status),total=+(selesai?s.dibayar:s.estimasi)||0;
+ const tgl=d=>d?new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
+ $('#notaBox').innerHTML=`<div id="nota">
+ <div class="kop"><div><img class="lg" src="logo.png" alt="Azzam Cell Harjamukti"><div class="toko">Azzam Cell Harjamukti</div></div>
+ <div class="judul"><h2>${selesai?'Kwitansi':'Tanda Terima'}</h2><div>No. <b>${no(s)}</b></div><div>Tanggal masuk: ${tgl(s.masuk)}</div>${selesai?`<div>Tanggal selesai: ${tgl(s.selesai)}</div>`:''}</div></div>
+ <div class="pihak"><div><small>Konsumen</small><b>${e(s.nama)}</b>WhatsApp: ${e(s.wa)}</div>
+ <div><small>Perangkat</small><b>${e(s.merk)} ${e(s.tipe)}</b>Kelengkapan: ${e(s.kelengkapan||'-')}<br>Status: ${s.status=='Return'?'Tidak bisa diperbaiki':e(s.status)}</div></div>
+ <table><thead><tr><th>Uraian</th><th class="num">${selesai?'Jumlah':'Estimasi'}</th></tr></thead>
+ <tbody><tr><td><b>${e(s.jenis)}</b><small>${e(s.keluhan)}</small></td><td class="num">${rp(total)}</td></tr></tbody>
+ <tfoot><tr><td>${selesai?'Total dibayar':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr></tfoot></table>
+ <p class="bilang">Terbilang: ${terbilang(total)}</p>
+ <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]||'':'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
+ <div class="ttd"><div>Konsumen<span>${e(s.nama)}</span></div><div>Teknisi<span>Azzam Cell</span></div></div>
  <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div></div>`;
  $('#nota').scrollIntoView()}
 function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>
