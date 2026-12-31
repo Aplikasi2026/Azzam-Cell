@@ -49,16 +49,15 @@ const tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'long',
 function salam(s,nama){
  const ket={Diterima:'HP sudah kami terima dan menunggu giliran pengerjaan.',Proses:'HP sedang kami kerjakan.'+(s.progres?' Tahap saat ini: '+s.progres+'.':''),Berhasil:'Alhamdulillah, HP sudah selesai diperbaiki.'+(s.diambil?'':' Silakan diambil di toko kami.'),Return:'Mohon maaf, HP belum dapat kami perbaiki.'+(s.diambil?'':' HP sudah dapat diambil kembali.')}[s.status]||'Status: '+s.status;
  return `Yth. Bapak/Ibu${nama?' '+nama:''},\n\nBerikut informasi servis HP ${s.perangkat}:\n${ket}\n\nTanggal masuk: ${tgl(s.masuk)}${s.selesai?'\nTanggal selesai: '+tgl(s.selesai):''}${s.diambil?'\nSudah diambil: '+tgl(s.diambil):''}\n\nTerima kasih atas kepercayaan Bapak/Ibu kepada Azzam Cell.`}
-function cekStatus(){chat.innerHTML='';pesan('Silakan masukkan nomor nota Bapak/Ibu.');
- aksi.innerHTML='<form style="display:flex;gap:8px;width:100%"><input required placeholder="No. nota, contoh: AC-00012" aria-label="Nomor nota"><button>Cek</button></form>';
- aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const n=+ev.target[0].value.replace(/\D/g,'');aksi.innerHTML='';
+function cekStatus(){chat.innerHTML='';pesan('Silakan masukkan nomor nota dan 4 digit terakhir nomor WhatsApp yang Bapak/Ibu daftarkan.');
+ aksi.innerHTML='<form style="display:flex;flex-wrap:wrap;gap:8px;width:100%"><input required placeholder="No. nota, contoh: AC-00012" aria-label="Nomor nota"><input required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 digit akhir WA" aria-label="4 digit terakhir WhatsApp"><button>Cek</button></form>';
+ aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const n=+ev.target[0].value.replace(/\D/g,''),w=ev.target[1].value;aksi.innerHTML='';
   const tunggu=pesan('Mohon tunggu sebentar...');
-  try{const[st,nm]=await Promise.all([db.rpc('cek_status',{p_id:n}),db.rpc('cek_nama',{p_id:n})]);
-   if(st.error)throw st.error;
-   const d=st.data&&st.data[0];
-   pesan(d?salam(d,nm.error?'':nm.data):'Mohon maaf, data dengan nomor nota tersebut belum kami temukan. Silakan periksa kembali nomornya.')
+  try{const{data:d,error}=await db.rpc('cek_status_aman',{p_id:n,p_wa:w});
+   if(error)throw error;
+   pesan(d?.blokir?'Mohon maaf, sudah terlalu banyak percobaan untuk nota ini. Silakan coba lagi satu jam lagi.':d?salam(d,d.nama):'Mohon maaf, nomor nota dan 4 digit WhatsApp tidak cocok. Silakan periksa kembali.')
   }catch(_){pesan('Mohon maaf, status belum dapat dicek saat ini. Silakan coba beberapa saat lagi.')}
   tunggu.remove();
-  tombol('Kembali',mulai)}}
+  tombol('Coba lagi',cekStatus);tombol('Kembali',mulai)}}
 mulai();
 </script></body></html>

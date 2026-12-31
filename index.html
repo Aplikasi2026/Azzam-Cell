@@ -444,22 +444,23 @@ async function ambil(t,diam){let semua=[],batas=0;
   const d=diam?await q.then(r=>{if(r.error)throw r.error;return r.data}):await run(q);
   semua.push(...d);if(!d.length||(batas&&d.length<batas))return semua;batas=batas||d.length}}
 async function load(){
- [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));await muatKlaim();render();mulaiRealtime()}
+ const{data:sesi}=await db.auth.getSession();TEKNISI=sesi.session?.user?.email==='teknisi@azzamcell.app';
+ [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));await muatKlaim();await muatBayar();render();mulaiRealtime()}
 async function muatKlaim(){const{data:d,error}=await db.from('klaim').select('*').order('id',{ascending:false});KL=error?[]:d}
 /* REALTIME: perubahan dari perangkat lain tampil sendiri, tanpa mengganggu isian yang sedang dikerjakan */
 let saluran=null,antre=new Set(),jedaRT,tertunda=false,sedangAmbil=false;
 async function mulaiRealtime(){if(saluran)return;saluran=db.channel('azzam-data');
- ['servis','pembelian','pengeluaran','klaim'].forEach(t=>saluran.on('postgres_changes',{event:'*',schema:'public',table:t},()=>segarkan(t)));
+ ['servis','pembelian','pengeluaran','klaim','pembayaran'].forEach(t=>saluran.on('postgres_changes',{event:'*',schema:'public',table:t},()=>segarkan(t)));
  const{data:d}=await db.auth.getSession();if(d.session)db.realtime.setAuth(d.session.access_token);
  let pernah=false;saluran.subscribe(st=>{if(st!='SUBSCRIBED')return;if(pernah)segarkanSemua();pernah=true})}
 function segarkan(t){antre.add(t);clearTimeout(jedaRT);jedaRT=setTimeout(ambilBaru,700)}
-function segarkanSemua(){if(saluran)['servis','pembelian','pengeluaran','klaim'].forEach(segarkan)}
+function segarkanSemua(){if(saluran)['servis','pembelian','pengeluaran','klaim','pembayaran'].forEach(segarkan)}
 async function ambilBaru(){if(sedangAmbil||sibuk){jedaRT=setTimeout(ambilBaru,1500);return}
  sedangAmbil=true;const daftarTabel=[...antre];antre.clear();let berubah=false;
  try{for(const t of daftarTabel){
    const baru=t=='klaim'?await db.from('klaim').select('*').order('id',{ascending:false}).then(r=>{if(r.error)throw r.error;return r.data}):await ambil(t,true);
-   const lama={servis:S,pembelian:B,pengeluaran:P,klaim:KL}[t];if(JSON.stringify(baru)===JSON.stringify(lama))continue;
-   if(t=='servis')S=baru;else if(t=='pembelian')B=baru;else if(t=='pengeluaran')P=baru;else KL=baru;berubah=true}
+   const lama={servis:S,pembelian:B,pengeluaran:P,klaim:KL,pembayaran:PB}[t];if(JSON.stringify(baru)===JSON.stringify(lama))continue;
+   if(t=='servis')S=baru;else if(t=='pembelian')B=baru;else if(t=='pengeluaran')P=baru;else if(t=='pembayaran')PB=baru;else KL=baru;berubah=true}
  }catch(x){console.warn('Realtime:',x.message);daftarTabel.forEach(t=>antre.add(t));jedaRT=setTimeout(ambilBaru,5000)}
  sedangAmbil=false;if(berubah){tertunda=true;tampilkanBaru()}}
 function sedangDiisi(){
@@ -482,11 +483,32 @@ function tampilkanBaru(paksa){if(!tertunda||document.body.classList.contains('au
 setInterval(()=>tampilkanBaru(),2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)segarkanSemua()});
 window.addEventListener('online',segarkanSemua);
+/* AKUN TEKNISI dan PEMBAYARAN */
+let TEKNISI=false,PB=[],tglKas=hari();
+async function muatBayar(){const{data:d,error}=await db.from('pembayaran').select('*').order('id',{ascending:false});PB=error?[]:d}
+const dibayarkan=id=>PB.filter(p=>p.servis_id==id).reduce((t,p)=>t+ +p.jumlah,0);
+const tagihan=s=>+(['Berhasil','Return'].includes(s.status)?s.dibayar:s.dibayar||s.estimasi)||0;
+const sisa=s=>Math.max(0,tagihan(s)-dibayarkan(s.id));
+function statusBayar(s){const m=dibayarkan(s.id),t=tagihan(s);if(!m)return t?'Belum bayar':'Belum ada tagihan';
+ return sisa(s)?`DP ${rp(m)}, sisa ${rp(sisa(s))}`:'Lunas'}
+function bayar(id){const s=S.find(x=>x.id==id),l=PB.filter(p=>p.servis_id==id);
+ $('#u'+id).innerHTML=`<div class="card"><b>${statusBayar(s)}</b><div>Total tagihan: ${rp(tagihan(s))}</div>
+ ${l.map(p=>`<div class="row"><span>${p.tanggal} · ${e(p.metode)} · ${rp(p.jumlah)}</span><button type="button" class="del" onclick="hapusBayar(${p.id})">Hapus</button></div>`).join('')}
+ <form onsubmit="simpanBayar(event,${id})"><label>Jumlah diterima<input name="jumlah" class="uang" type="text" inputmode="numeric" required value="${titik(sisa(s))}"></label>${sel('metode','Cara bayar',['Tunai','Transfer'],'Tunai')}<button>Simpan pembayaran</button></form></div>`}
+async function simpanBayar(ev,id){ev.preventDefault();const d=data(ev.target);if(!d.jumlah)return popup('Belum diisi','Silakan isi jumlah pembayaran.');
+ ev.submitter.disabled=true;try{await run(db.from('pembayaran').insert({servis_id:id,tanggal:hari(),...d}));await load()}finally{ev.submitter.disabled=false}}
+async function hapusBayar(id){if(await popup('Hapus pembayaran?','Catatan pembayaran ini akan dihapus.',true)){await run(db.from('pembayaran').delete().eq('id',id));await load()}}
+function kas(){const l=PB.filter(p=>p.tanggal==tglKas),j=m=>l.filter(p=>p.metode==m).reduce((t,p)=>t+ +p.jumlah,0),
+  utang=S.filter(s=>['Berhasil','Return'].includes(s.status)&&sisa(s));
+ return `<section class="panel"><div class="ph sm"><span class="phi">${svg(IC.calc)}</span><b>Uang masuk harian</b></div><div class="pb">
+ <label>Tanggal<input type="date" value="${tglKas}" onchange="tglKas=this.value;render()"></label>
+ <div class="row"><span>Tunai (cocokkan dengan laci)</span><b>${rp(j('Tunai'))}</b></div><div class="row"><span>Transfer</span><b>${rp(j('Transfer'))}</b></div></div></section>
+ <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span><b>Belum lunas (${utang.length})</b></div><div class="pb">${utang.length?utang.map(s=>`<div class="row"><span>${no(s)} · ${e(s.nama)}</span><b>${rp(sisa(s))}</b></div>`).join(''):'Semua servis yang selesai sudah lunas.'}</div></section>`}
 const LINK_CEK='https://aplikasi2026.github.io/Azzam-Cell/konsultasi.html';
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
  const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${GARANSI[s.jenis]||''}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
- return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan nomor nota di atas.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
+ return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan nomor nota di atas dan 4 digit terakhir nomor WhatsApp ini.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
 function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
  return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
@@ -500,16 +522,18 @@ function nota(id){
  <div><small>Perangkat</small><b>${e(s.merk)} ${e(s.tipe)}</b>Kelengkapan: ${e(s.kelengkapan||'-')}<br>Status: ${s.status=='Return'?'Tidak bisa diperbaiki':e(s.status)}</div></div>
  <table><thead><tr><th>Uraian</th><th class="num">${selesai?'Jumlah':'Estimasi'}</th></tr></thead>
  <tbody><tr><td><b>${e(s.jenis)}</b><small>${e(s.keluhan)}</small></td><td class="num">${rp(total)}</td></tr></tbody>
- <tfoot><tr><td>${selesai?'Total dibayar':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr></tfoot></table>
+ <tfoot><tr><td>${selesai?'Total biaya':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr><tr><td>Sudah dibayar</td><td class="num">${rp(dibayarkan(s.id))}</td></tr><tr><td>Sisa</td><td class="num">${rp(Math.max(0,total-dibayarkan(s.id)))}</td></tr></tfoot></table>
  <p class="bilang">Terbilang: ${terbilang(total)}</p>
  <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]||'':'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
  <div class="ttd"><div>Konsumen<span>${e(s.nama)}</span></div><div>Teknisi<span>Azzam Cell</span></div></div>
  <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div></div>`;
  $('#nota').scrollIntoView()}
-function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>
- <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div><div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
+function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>${TEKNISI?`<div>Keluhan: ${e(s.keluhan)}</div>
+ <div class="acts"><button onclick="edit(${s.id})">Ubah status</button><button class="alt" onclick="lihatFoto(${s.id})">Foto</button></div>`:`<div><b>${statusBayar(s)}</b></div>
+ <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="bayar(${s.id})">Pembayaran</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div>`}<div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
 function edit(id){
  const s=S.find(x=>x.id==id);
+ if(TEKNISI)return void($('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan status</button></form>`);
  $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
  <input type="hidden" name="partNama"><input type="hidden" name="partToko">
  <label>Cari sparepart<input placeholder="Ketik nama sparepart..." oninput="this.form.part.innerHTML=opsiPart(this.value)"></label>
@@ -525,7 +549,7 @@ function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
 async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target),lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
  if(d.partNama&&'part_nama' in lama){d.part_nama=d.partNama;d.part_toko=d.partToko}delete d.part;delete d.partNama;delete d.partToko;
  d.selesai=selesai?lama.selesai||hari():null;
- await run(db.from('servis').update(d).eq('id',id));await load();nota(id)}
+ await run(db.from('servis').update(d).eq('id',id));await load();if(!TEKNISI)nota(id)}
 async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
  try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis'){nota(r.id);if(foto.length)await unggah(r.id,foto)}}finally{ev.submitter.disabled=false}}
 async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
@@ -577,7 +601,7 @@ Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(
  <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span></div>
  <div class="sumwrap">${baris.map(([a,b,ik])=>`<div class="sumrow"><span>${svg(IC[ik])}</span><span class="lbl">${a}</span><span class="val">${rp(b)}</span></div>`).join('')}
  <button class="btnlite" onclick="csv()">${svg(IC.dl)}<span>Ekspor CSV servis</span></button>
- <button class="btnlite" onclick="cadangkan()">${svg(IC.dl)}<span>Cadangkan semua data</span></button><p>${infoCadangan()}</p></div></section>${laporan()}
+ <button class="btnlite" onclick="cadangkan()">${svg(IC.dl)}<span>Cadangkan semua data</span></button><p>${infoCadangan()}</p></div></section>${kas()}${laporan()}
  <form class="panel" onsubmit="tambah(event,'pengeluaran')"><div class="ph"><span class="phi">${svg(IC.calc)}</span><b>Pengeluaran (belanja alat, listrik, dll.)</b></div>
  <div class="pb pbcol"><div class="fld lite"><span>${svg(IC.cart)}</span><input name="keterangan" required placeholder="Masukkan nama pengeluaran..." aria-label="Nama pengeluaran"></div>
  <div class="fld lite"><span>${svg(IC.wrench)}</span><select name="sumber" aria-label="Sumber dana"><option value="lain">Dari keuntungan</option><option value="maintenance">Dari saldo maintenance</option></select></div>
@@ -651,7 +675,7 @@ function infoCadangan(){let t=0;try{t=+localStorage.getItem(KUNCI_CADANGAN)||0}c
  const h=Math.floor((Date.now()-t)/864e5);
  return `Cadangan terakhir: ${new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}.`+(h>=7?' Sudah lebih dari seminggu, waktunya cadangkan lagi.':'')}
 function cadangkan(){const wb=XLSX.utils.book_new();
- for(const[nama,data]of[['Servis',S],['Pembelian',B],['Pengeluaran',P],['Klaim',KL]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),nama);
+ for(const[nama,data]of[['Servis',S],['Pembelian',B],['Pengeluaran',P],['Klaim',KL],['Pembayaran',PB]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),nama);
  XLSX.writeFile(wb,`cadangan-azzam-cell-${hari()}.xlsx`);
  try{localStorage.setItem(KUNCI_CADANGAN,Date.now())}catch(_){}render()}
 function enamBulan(){const[y,m]=bulan.split('-').map(Number);
@@ -691,7 +715,7 @@ function cocok(s,q){q=q.trim().toLowerCase();if(!q)return true;
  return (s.nama+' '+no(s)).toLowerCase().includes(q)||(/^[\d\s+-]+$/.test(q)&&d.length>=4&&hp(s.wa).includes(hp(d)))}
 function daftarServis(){const f=S.filter(s=>cocok(s,cariS));
  $('#daftarServis').innerHTML=['Diterima','Proses','Berhasil','Return'].map(st=>{const l=f.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join('')}
-function pengingat(){const l=belumAmbil();if(!l.length)return '';
+function pengingat(){const l=belumAmbil();if(TEKNISI||!l.length)return '';
  return `<h3>Belum diambil lebih dari 3 hari (${l.length})</h3>`+l.map(s=>{const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),
   t=`Halo Bapak/Ibu ${s.nama}, kami dari Azzam Cell Harjamukti. Sekadar mengingatkan, HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'sudah dapat diambil kembali':'sudah selesai diperbaiki'} sejak ${lewat(s.selesai)} hari yang lalu. Mohon berkenan mengambilnya saat ada waktu. Terima kasih.`;
   return `<div class="card"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><div>${no(s)} · ${lewat(s.selesai)} hari</div><div class="acts"><a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Ingatkan via WhatsApp</a><button class="alt" onclick="diambil(${s.id})">Sudah diambil</button></div></div>`}).join('')}
@@ -717,15 +741,16 @@ async function lihatFoto(id){const box=$('#f'+id),st=db.storage.from('foto');
  box.innerHTML=(u.map(x=>`<a target="_blank" href="${e(x.signedUrl)}"><img src="${e(x.signedUrl)}" alt="Foto HP" style="width:96px;height:96px;object-fit:cover;margin:4px;border-radius:8px"></a>`).join('')||'<p>Belum ada foto.</p>')+
  `<label>Tambah foto<input type="file" accept="image/*" multiple onchange="unggah(${id},this.files).then(ok=>ok&&lihatFoto(${id}))"></label>`}
 function render(){document.body.classList.remove('auth');
- try{localStorage.setItem('azzam_tab',tab)}catch(_){}
- $('#nav').innerHTML=Object.keys(V).map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
+ if(TEKNISI)tab='Servis';
+ try{if(!TEKNISI)localStorage.setItem('azzam_tab',tab)}catch(_){}
+ $('#nav').innerHTML=Object.keys(V).filter(k=>!TEKNISI||k=='Servis').map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
  $('#app').style.maxWidth=LEBAR[tab]+'px';
  $('#app').innerHTML=V[tab]();
  if(tab=='Harga')daftar();if(tab=='Servis')daftarServis();
  footer(tab=='Terima'?'terima':null)}
 async function login(ev){ev.preventDefault();const d=data(ev.target);
- if(!['azzam','azzam@azzamcell.app'].includes(d.user.trim().toLowerCase()))return popup('Gagal masuk','User atau password Anda salah.');
- const{error}=await db.auth.signInWithPassword({email:'azzam@azzamcell.app',password:d.password});error?popup('Gagal masuk',error.message=='Invalid login credentials'?'Password salah, atau akun Anda belum dibuat di Supabase.':error.message):load()}
+ const u=d.user.trim().toLowerCase().split('@')[0];if(!['azzam','teknisi'].includes(u))return popup('Gagal masuk','User atau password Anda salah.');
+ const{error}=await db.auth.signInWithPassword({email:u+'@azzamcell.app',password:d.password});error?popup('Gagal masuk',error.message=='Invalid login credentials'?'Password salah, atau akun Anda belum dibuat di Supabase.':error.message):load()}
 function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('#notaBox').innerHTML='';$('#app').style.maxWidth=LEBAR.Login+'px';
  $('#app').innerHTML=`<form class="panel login" onsubmit="login(event)"><div class="ph"><span class="phi">${svg(IC.lock)}</span><b>Login Sistem</b></div>
  <div class="pb">
