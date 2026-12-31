@@ -474,8 +474,10 @@ function edit(id){
  const s=S.find(x=>x.id==id);
  $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
  <label>Cari sparepart<input placeholder="Ketik nama sparepart..." oninput="this.form.part.innerHTML=opsiPart(this.value)"></label>
- <label>Sparepart dari daftar harga<select name="part" onchange="if(this.value)this.form.modal.value=titik(this.value)">${opsiPart('')}</select></label>
+ <label>Sparepart dari daftar harga<select name="part" onchange="isiHarga(this)">${opsiPart('')}</select></label>
  ${inp('modal','Modal sparepart terpakai',`class="uang" type="text" inputmode="numeric" value="${titik(s.modal)}"`)}${inp('dibayar','Dibayar konsumen',`class="uang" type="text" inputmode="numeric" value="${titik(s.dibayar)}"`)}${inp('persen','Maintenance alat (%)',`type="number" min="0" max="100" value="${s.persen}"`)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan update</button></form>`}
+const UP=70;
+function isiHarga(el){if(!el.value)return;const h=+el.value;el.form.modal.value=titik(h);el.form.dibayar.value=titik(Math.round(h*(100+UP)/100))}
 function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
  return '<option value="">Pilih</option>'+B.filter(b=>k.every(w=>b.nama.toLowerCase().includes(w))).slice(0,50).map(b=>`<option value="${Math.round(b.harga)}">${e(b.nama)} - ${rp(b.harga)}</option>`).join('')}
 async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target);delete d.part;const lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
