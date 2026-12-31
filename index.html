@@ -383,6 +383,28 @@ nav button{padding:8px 2px;gap:4px;border-radius:13px}nav button svg{width:21px;
 @keyframes kedip{0%,100%{filter:drop-shadow(0 0 3px #1d8ff2)}50%{filter:drop-shadow(0 0 8px #00a2ff) drop-shadow(0 0 20px #00a2ff)}}
 #hd img,.pop img{animation:kedip 1.4s ease-in-out infinite}
 </style>
+<style>
+/* login simetris */
+body.auth{display:flex;flex-direction:column}
+body.auth #app{width:100%;margin:auto!important;padding:18px 20px}
+body.auth .login{margin:0;border-radius:22px;overflow:hidden}
+body.auth .login .ph{justify-content:center}
+body.auth .login .pb{padding:22px 20px}
+body.auth #ftr.login-ft{margin-top:0;justify-content:center;text-align:center}
+body.auth .bgw{height:200px}
+/* popup */
+.ov{background:#04123399;backdrop-filter:blur(6px)}
+.pop{--w:#0b57d0;position:relative;overflow:hidden;padding:0 22px 22px;animation:muncul .35s cubic-bezier(.2,1.5,.4,1)}
+.pop.ok,.sukses .pop{--w:#0f9d58}.pop.bahaya{--w:#e5384f}.pop.awas{--w:#f29900}
+.pop .atas{margin:0 -22px;padding:22px 0 18px;background:linear-gradient(135deg,#06246a,var(--w))}
+.pop .bulat{width:74px;height:74px;margin:auto;border-radius:50%;background:#fff;color:var(--w);font:800 40px/74px system-ui;box-shadow:0 0 0 10px #ffffff33;animation:muncul .6s .1s both}
+.pop .acts button{min-height:46px;border-radius:14px}
+.pop.bahaya .acts button:not(.alt){background:#e5384f}
+.sukses{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;z-index:30;pointer-events:none}
+.sukses .pop{max-width:270px;padding-bottom:6px}
+@keyframes muncul{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@media print{.sukses{display:none}}
+</style>
 </head><body>
 <div class="bgw" aria-hidden="true"><svg viewBox="0 0 1311 300" preserveAspectRatio="none"><path d="M0,120 C300,40 600,160 900,90 S1200,40 1311,80 L1311,300 L0,300Z" fill="#8cc3ff" opacity=".35"/><path d="M0,160 C350,90 700,200 1000,140 S1250,110 1311,140 L1311,300 L0,300Z" fill="#2d7ff0" opacity=".6"/><path d="M0,210 C300,160 650,240 950,200 S1250,170 1311,190 L1311,300 L0,300Z" fill="#0b57d0"/><path d="M0,250 C400,210 800,280 1311,240 L1311,300 L0,300Z" fill="#0a2a6e"/></svg></div>
 <div class="dotl" aria-hidden="true"></div><div class="dotr" aria-hidden="true"></div>
@@ -444,8 +466,12 @@ const IC={
 const svg=(b,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
 const ikon=k=>svg(IC[k],'nav-ic');
 const GARANSI_KEYS=Object.keys(GARANSI);
-function popup(judul,pesan,tanya,ya='Ya, hapus'){return new Promise(ok=>{const o=document.createElement('div');o.className='ov';
- o.innerHTML=`<div class="pop" role="dialog"><img src="icon-192.png" alt=""><h3>${e(judul)}</h3><p>${e(pesan)}</p><div class="acts">${tanya?'<button class="alt">Batal</button>':''}<button>${tanya?ya:'Oke'}</button></div></div>`;
+const isiPop=(jenis,judul,pesan)=>`<div class="atas"><div class="bulat">${{ok:'✓',bahaya:'✕',awas:'!',info:'i',tanya:'?'}[jenis]}</div></div><h3>${e(judul)}</h3><p>${e(pesan)}</p>`;
+function sukses(judul,pesan){document.querySelector('.sukses')?.remove();const o=document.createElement('div');o.className='sukses';
+ o.innerHTML=`<div class="pop" role="status">${isiPop('ok',judul,pesan)}</div>`;document.body.append(o);setTimeout(()=>o.remove(),1800)}
+function popup(judul,pesan,tanya,ya='Ya, hapus'){document.querySelector('.sukses')?.remove();return new Promise(ok=>{const o=document.createElement('div');o.className='ov';
+ const j=/hapus/i.test(judul)?'bahaya':/gagal|belum/i.test(judul)?'awas':/tersimpan|selesai|terbaru/i.test(judul)?'ok':tanya?'tanya':'info';
+ o.innerHTML=`<div class="pop ${j}" role="dialog">${isiPop(j,judul,pesan)}<div class="acts">${tanya?'<button class="alt">Batal</button>':''}<button>${tanya?ya:'Oke'}</button></div></div>`;
  document.body.append(o);o.querySelectorAll('button').forEach(b=>b.onclick=()=>{o.remove();ok(!b.classList.contains('alt'))})})}
 function hari(){return new Date().toLocaleDateString('sv')}
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -461,14 +487,18 @@ document.addEventListener('input',ev=>{const i=ev.target;if(!i.classList.contain
  const kanan=i.value.slice(i.selectionEnd).replace(/\D/g,'').length;i.value=titik(i.value);
  let p=i.value.length,n=0;while(p>0&&n<kanan){if(/\d/.test(i.value[--p]))n++}i.setSelectionRange(p,p)});
 const data=f=>{const d=Object.fromEntries(new FormData(f));f.querySelectorAll('input.uang').forEach(i=>d[i.name]=angka(i.value));return d};
-async function run(q){const{data:d,error}=await q;if(error){popup('Gagal',error.message);throw error}return d}
+async function run(q){const m=q.method,{data:d,error}=await q;if(error){popup('Gagal',error.message);throw error}
+ const t={POST:['Berhasil ditambahkan','Data baru sudah tersimpan.'],PATCH:['Berhasil diperbarui','Perubahan sudah tersimpan.'],DELETE:['Berhasil dihapus','Data sudah dihapus.']}[m];if(t)sukses(...t);return d}
 async function ambil(t,diam){let semua=[],batas=0;
  for(;;){const q=db.from(t).select('*').order('id',{ascending:false}).range(semua.length,semua.length+999);
   const d=diam?await q.then(r=>{if(r.error)throw r.error;return r.data}):await run(q);
   semua.push(...d);if(!d.length||(batas&&d.length<batas))return semua;batas=batas||d.length}}
 async function load(){
  const{data:sesi}=await db.auth.getSession();TEKNISI=sesi.session?.user?.email==='teknisi@azzamcell.app';
- [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));await muatKlaim();await muatBayar();render();mulaiRealtime()}
+ [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));await muatKlaim();await muatBayar();render();mulaiRealtime();ingatkanAmbil()}
+let sudahIngat=false;
+async function ingatkanAmbil(){const n=belumAmbil().length;if(sudahIngat||TEKNISI||!n)return;sudahIngat=true;
+ if(await popup('Pengingat pengambilan',n+' HP sudah selesai tetapi belum diambil. Hubungi konsumen sekarang?',true,'Lihat daftar')){tab='Servis';render();scrollTo(0,0)}}
 async function muatKlaim(){const{data:d,error}=await db.from('klaim').select('*').order('id',{ascending:false});KL=error?[]:d}
 /* REALTIME: perubahan dari perangkat lain tampil sendiri, tanpa mengganggu isian yang sedang dikerjakan */
 let saluran=null,antre=new Set(),jedaRT,tertunda=false,sedangAmbil=false;
@@ -732,15 +762,15 @@ function footer(k){const f=$('#ftr');
 const HARI_GARANSI={'LCD / Layar':7,'Baterai':30,'Konektor cas':14,'Software':3,'Mati total':7,'Lainnya':7};
 let cariS='',K=[],KL=[];
 const lewat=d=>Math.round((Date.parse(hari())-Date.parse(String(d).slice(0,10)))/864e5);
-const belumAmbil=()=>S.filter(s=>['Berhasil','Return'].includes(s.status)&&!s.diambil&&s.selesai&&lewat(s.selesai)>3);
+const belumAmbil=()=>S.filter(s=>['Berhasil','Return'].includes(s.status)&&!s.diambil&&s.selesai);
 function cocok(s,q){q=q.trim().toLowerCase();if(!q)return true;
  const d=q.replace(/\D/g,''),hp=v=>String(v||'').replace(/\D/g,'').replace(/^(62|0)/,'');
  return (s.nama+' '+no(s)).toLowerCase().includes(q)||(/^[\d\s+-]+$/.test(q)&&d.length>=4&&hp(s.wa).includes(hp(d)))}
 function daftarServis(){const f=S.filter(s=>cocok(s,cariS));
  $('#daftarServis').innerHTML=['Diterima','Proses','Berhasil','Return'].map(st=>{const l=f.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join('')}
 function pengingat(){const l=belumAmbil();if(TEKNISI||!l.length)return '';
- return `<h3>Belum diambil lebih dari 3 hari (${l.length})</h3>`+l.map(s=>{const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),
-  t=`Halo Bapak/Ibu ${s.nama}, kami dari Azzam Cell Harjamukti. Sekadar mengingatkan, HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'sudah dapat diambil kembali':'sudah selesai diperbaiki'} sejak ${lewat(s.selesai)} hari yang lalu. Mohon berkenan mengambilnya saat ada waktu. Terima kasih.`;
+ return `<h3>HP selesai, belum diambil (${l.length})</h3>`+l.map(s=>{const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),
+  t=`Halo Bapak/Ibu ${s.nama}, kami dari Azzam Cell Harjamukti. Sekadar mengingatkan, HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'sudah dapat diambil kembali':'sudah selesai diperbaiki'} sejak ${lewat(s.selesai)?lewat(s.selesai)+' hari yang lalu':'hari ini'}. Mohon berkenan mengambilnya saat ada waktu. Terima kasih.`;
   return `<div class="card"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><div>${no(s)} · ${lewat(s.selesai)} hari</div><div class="acts"><a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Ingatkan via WhatsApp</a><button class="alt" onclick="diambil(${s.id})">Sudah diambil</button></div></div>`}).join('')}
 async function diambil(id){const d=await run(db.from('servis').update({diambil:hari()}).eq('id',id).select());
  if(!d.length)return popup('Gagal','Data tidak tersimpan.');await load()}
