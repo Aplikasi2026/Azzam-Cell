@@ -60,7 +60,8 @@ async function balas(t){
  if(baru)return bot(`Oke, ${tipe} ya. Kendalanya apa, Kak? Misalnya layar pecah, baterai boros, atau tidak bisa dicas.`);
  if(/garansi/.test(q))return bot(keluhan?K[keluhan].g:'Garansi tergantung kerusakannya, Kak. HP-nya kenapa?');
  if(/berapa lama|bisa ditunggu|kapan jadi|estimasi/.test(q)){await bot('Lama pengerjaan tergantung kerusakan dan stok, Kak. Biar pasti, tanyakan lewat WhatsApp ya.');return wa()}
- if(/alamat|lokasi|di ?mana|jam (buka|tutup)|buka|admin|teknisi|orang/.test(q)){await bot('Untuk itu langsung chat tim toko saja ya, Kak. Tombol WhatsApp ada di bawah.');return wa()}
+ if(/alamat|lokasi|di ?mana|maps|jam (buka|tutup)|buka/.test(q))return info();
+ if(/admin|teknisi|orang/.test(q)){await bot('Untuk itu langsung chat tim toko saja ya, Kak. Tombol WhatsApp ada di bawah.');return wa()}
  if(/harga|biaya|berapa|brp|ongkos/.test(q))return keluhan&&tipe?jawab():bot(keluhan?'Bisa saya cek. Merk dan tipe HP-nya apa, Kak?':'Bisa, Kak. HP-nya apa dan rusaknya di bagian mana?');
  if(/assalam/.test(q))return bot('Wa’alaikumussalam, Kak 😊 Ada kendala apa di HP-nya?');
  if(/makasih|terima ?kasih|thanks|thx|^(oke?|sip|siap|baik)\b/.test(q))return bot('Sama-sama, Kak 🙏 Kalau masih ada yang mau ditanya, ketik saja.');
@@ -73,17 +74,24 @@ function daftar(data){
   const tanda=data.length<2?'':i===0?' 💰 paling hemat':i===data.length-1?' ⭐ harga tertinggi':'';
   return `${i+1}. ${d.nama}: ${rp(+d.harga)}${tanda}${spek?'\n   '+spek:''}`}).join('\n');
  return `${data.length>1?`Ada ${data.length} pilihan`:'Perkiraan biaya'} untuk ${tipe} (sudah termasuk pasang):\n${baris}`+(data.length>1?'\n\nSaran kami: kalau dana terbatas ambil yang paling hemat. Kalau dipakai lama, tanyakan teknisi soal kualitas pilihan yang lebih tinggi, lalu sebut pilihan Kakak di WhatsApp.':'')}
-async function jawab(){const x=K[keluhan];await bot(x.info);
+function tautan(teks,href){const a=document.createElement('a');a.className='btn';a.target='_blank';a.rel='noopener';a.textContent=teks;a.href=href;document.getElementById('pilihan').append(a)}
+async function info(){let d=null;try{({data:d}=await db.from('info_toko').select('alamat,jam,maps').eq('id',1).maybeSingle())}catch(_){}
+ if(!d||!(d.alamat||d.jam||d.maps)){await bot('Untuk info itu, chat tim toko saja ya, Kak.');return wa()}
+ await bot([d.alamat&&'📍 Alamat: '+d.alamat,d.jam&&'🕘 Jam buka: '+d.jam].filter(Boolean).join('\n')||'Ini lokasi toko kami, Kak.');
+ pilihan([['Tanya HP lain',mulai]]);if(/^https:\/\//.test(d.maps||''))tautan('Buka Google Maps',d.maps);wa()}
+async function jawab(){let opsi=[];pilihan([]);const x=K[keluhan];await bot(x.info);
  if(!tipe)return bot('Boleh tahu merk dan tipe HP-nya, Kak? Contoh: Oppo A57.');
  let h=`Untuk ${tipe}, biayanya kami kabari setelah HP diperiksa teknisi ya.`;
  if(x.cari){const merk=/^(samsung|xiaomi|oppo|vivo|realme|infinix|apple)\s+/i;
   try{let{data,error}=await db.rpc('cek_harga',{p_tipe:tipe,p_kata:x.cari});
    if(!error&&!data.length&&merk.test(tipe))({data,error}=await db.rpc('cek_harga',{p_tipe:tipe.replace(merk,''),p_kata:x.cari}));
    if(error)throw error;
+   opsi=x.cari=='lcd'?data:[];
    h=data.length?daftar(data):`Maaf Kak, harga untuk ${tipe} belum ada di daftar kami. Coba tanyakan lewat WhatsApp ya.`;
   }catch(_){h='Maaf Kak, harga belum bisa dicek sekarang. Coba tanyakan lewat WhatsApp ya.'}}
  await bot(h+'\n\n'+x.g+'\nHarga pasti setelah HP diperiksa. Ada lagi yang mau ditanyakan?');
- pilihan([['Tanya HP lain',mulai],['Cek status servis',cekStatus]]);wa()}
+ pilihan([['Tanya HP lain',mulai],['Cek status servis',cekStatus]]);
+ opsi.forEach((d,i)=>tautan(`Pilih ${i+1}: ${d.nama} (${rp(+d.harga)})`,'https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`Halo Azzam Cell, saya pilih ${d.nama} untuk HP ${tipe}. Perkiraan harga ${rp(+d.harga)}.`)));wa()}
 const tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
 function salam(s,nama){
  const ket={Diterima:'HP sudah kami terima dan menunggu giliran pengerjaan.',Proses:'HP sedang kami kerjakan.'+(s.progres?' Tahap saat ini: '+s.progres+'.':''),Berhasil:'Alhamdulillah, HP sudah selesai diperbaiki.'+(s.diambil?'':' Silakan diambil di toko kami.'),Return:'Mohon maaf, HP belum dapat kami perbaiki.'+(s.diambil?'':' HP sudah dapat diambil kembali.')}[s.status]||'Status: '+s.status;

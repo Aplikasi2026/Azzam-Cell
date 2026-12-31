@@ -746,8 +746,12 @@ function render(){document.body.classList.remove('auth');
  $('#nav').innerHTML=Object.keys(V).filter(k=>!TEKNISI||k=='Servis').map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
  $('#app').style.maxWidth=LEBAR[tab]+'px';
  $('#app').innerHTML=V[tab]();
- if(tab=='Harga')daftar();if(tab=='Servis')daftarServis();
+ if(tab=='Harga'){daftar();infoToko()}if(tab=='Servis')daftarServis();
  footer(tab=='Terima'?'terima':null)}
+async function infoToko(){const{data:d,error}=await db.from('info_toko').select('*').eq('id',1).maybeSingle();
+ if(tab!='Harga'||$('#infoToko'))return;
+ $('#app').insertAdjacentHTML('beforeend',`<section class="panel" id="infoToko"><div class="ph sm"><b>Info toko (untuk chat konsultasi)</b></div><div class="pb">${error?'<p>Jalankan info-toko.sql di Supabase dulu.</p>':`<form onsubmit="simpanInfo(event)"><label>Alamat<input name="alamat" value="${e(d?.alamat||'')}"></label><label>Jam buka<input name="jam" value="${e(d?.jam||'')}" placeholder="Senin-Sabtu 08.00-21.00"></label><label>Link Google Maps<input name="maps" type="url" value="${e(d?.maps||'')}"></label><button>Simpan info toko</button></form>`}</div></section>`)}
+async function simpanInfo(ev){ev.preventDefault();const{error}=await db.from('info_toko').upsert({id:1,...data(ev.target)});error?popup('Gagal',error.message):popup('Tersimpan','Info toko sudah diperbarui.')}
 async function login(ev){ev.preventDefault();const d=data(ev.target);
  const u=d.user.trim().toLowerCase().split('@')[0];if(!['azzam','teknisi'].includes(u))return popup('Gagal masuk','User atau password Anda salah.');
  const{error}=await db.auth.signInWithPassword({email:u+'@azzamcell.app',password:d.password});error?popup('Gagal masuk',error.message=='Invalid login credentials'?'Password salah, atau akun Anda belum dibuat di Supabase.':error.message):load()}
