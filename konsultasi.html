@@ -67,6 +67,12 @@ async function balas(t){
  if(/halo|hai|hi\b|pagi|siang|sore|malam|permisi|konsul|tanya|mau (servis|service)|bro|gan|kak/.test(q))return bot('Boleh banget, Kak. HP-nya apa dan lagi kenapa?');
  if(keluhan&&!tipe){tipe=t.slice(0,50);return jawab()}
  await bot('Maaf, saya belum paham, Kak. Bisa ceritakan kerusakannya? Contoh: "Samsung A15 layarnya pecah". Atau lanjut ke WhatsApp.');wa()}
+const SPEK=[[/oled|amoled/i,'layar OLED, warna pekat dan hitamnya lebih dalam'],[/in ?-?cell/i,'tipe incell, sentuhan menyatu dengan panel'],[/\b(ori|original|ori?gi?nal)\b/i,'berlabel original'],[/\boem\b/i,'berlabel OEM (setara pabrikan, bukan resmi)'],[/\btft\b/i,'panel TFT, pilihan ekonomis'],[/frame|fullset/i,'sudah dengan frame/rangka'],[/double ?power|dobel/i,'label double power']];
+function daftar(data){
+ const baris=data.map((d,i)=>{const spek=SPEK.filter(x=>x[0].test(d.nama)).map(x=>x[1]).join('; ');
+  const tanda=data.length<2?'':i===0?' 💰 paling hemat':i===data.length-1?' ⭐ harga tertinggi':'';
+  return `${i+1}. ${d.nama}: ${rp(+d.harga)}${tanda}${spek?'\n   '+spek:''}`}).join('\n');
+ return `${data.length>1?`Ada ${data.length} pilihan`:'Perkiraan biaya'} untuk ${tipe} (sudah termasuk pasang):\n${baris}`+(data.length>1?'\n\nSaran kami: kalau dana terbatas ambil yang paling hemat. Kalau dipakai lama, tanyakan teknisi soal kualitas pilihan yang lebih tinggi, lalu sebut pilihan Kakak di WhatsApp.':'')}
 async function jawab(){const x=K[keluhan];await bot(x.info);
  if(!tipe)return bot('Boleh tahu merk dan tipe HP-nya, Kak? Contoh: Oppo A57.');
  let h=`Untuk ${tipe}, biayanya kami kabari setelah HP diperiksa teknisi ya.`;
@@ -74,7 +80,7 @@ async function jawab(){const x=K[keluhan];await bot(x.info);
   try{let{data,error}=await db.rpc('cek_harga',{p_tipe:tipe,p_kata:x.cari});
    if(!error&&!data.length&&merk.test(tipe))({data,error}=await db.rpc('cek_harga',{p_tipe:tipe.replace(merk,''),p_kata:x.cari}));
    if(error)throw error;
-   h=data.length?`Perkiraan biaya untuk ${tipe} (sudah termasuk pasang):\n`+data.map(d=>'• '+d.nama+': '+rp(+d.harga)).join('\n'):`Maaf Kak, harga untuk ${tipe} belum ada di daftar kami. Coba tanyakan lewat WhatsApp ya.`;
+   h=data.length?daftar(data):`Maaf Kak, harga untuk ${tipe} belum ada di daftar kami. Coba tanyakan lewat WhatsApp ya.`;
   }catch(_){h='Maaf Kak, harga belum bisa dicek sekarang. Coba tanyakan lewat WhatsApp ya.'}}
  await bot(h+'\n\n'+x.g+'\nHarga pasti setelah HP diperiksa. Ada lagi yang mau ditanyakan?');
  pilihan([['Tanya HP lain',mulai],['Cek status servis',cekStatus]]);wa()}
