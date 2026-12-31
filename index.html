@@ -444,10 +444,11 @@ async function ambil(t){let semua=[],batas=0;
   semua.push(...d);if(!d.length||(batas&&d.length<batas))return semua;batas=batas||d.length}}
 async function load(){
  [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));render()}
+const LINK_CEK='https://aplikasi2026.github.io/Azzam-Cell/konsultasi.html';
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
- const isi={Diterima:`HP Anda sudah kami terima. Konfirmasi kerusakan: ${s.jenis} - ${s.keluhan}. Estimasi biaya: ${rp(s.estimasi)}. Balas SETUJU agar kami lanjutkan pengerjaannya.`,Proses:`Update perbaikan: ${s.progres}.`,Berhasil:`HP Anda sudah selesai diperbaiki. Total: ${rp(s.dibayar)}. Sudah bisa Anda ambil. ${GARANSI[s.jenis]}`,Return:`Mohon maaf, HP Anda tidak bisa kami perbaiki${s.alasan?': '+s.alasan:''}. Silakan diambil kembali. Biaya: ${rp(s.dibayar)}.`}[s.status];
- return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo ${s.nama}, dari Azzam Cell Harjamukti.\nNo. nota ${no(s)} (${s.merk} ${s.tipe})\n${isi}\nTerima kasih.`)}
+ const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${GARANSI[s.jenis]||''}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
+ return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan nomor nota di atas.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
 function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
  return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
@@ -616,7 +617,7 @@ function daftarServis(){const f=S.filter(s=>cocok(s,cariS));
  $('#daftarServis').innerHTML=['Diterima','Proses','Berhasil','Return'].map(st=>{const l=f.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join('')}
 function pengingat(){const l=belumAmbil();if(!l.length)return '';
  return `<h3>Belum diambil lebih dari 3 hari (${l.length})</h3>`+l.map(s=>{const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),
-  t=`Halo ${s.nama}, dari Azzam Cell Harjamukti. HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'bisa diambil kembali':'sudah selesai'} sejak ${lewat(s.selesai)} hari lalu. Mohon segera diambil ya. Terima kasih.`;
+  t=`Halo Bapak/Ibu ${s.nama}, kami dari Azzam Cell Harjamukti. Sekadar mengingatkan, HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'sudah dapat diambil kembali':'sudah selesai diperbaiki'} sejak ${lewat(s.selesai)} hari yang lalu. Mohon berkenan mengambilnya saat ada waktu. Terima kasih.`;
   return `<div class="card"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><div>${no(s)} · ${lewat(s.selesai)} hari</div><div class="acts"><a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Ingatkan via WhatsApp</a><button class="alt" onclick="diambil(${s.id})">Sudah diambil</button></div></div>`}).join('')}
 async function diambil(id){const d=await run(db.from('servis').update({diambil:hari()}).eq('id',id).select());
  if(!d.length)return popup('Gagal','Data tidak tersimpan.');await load()}

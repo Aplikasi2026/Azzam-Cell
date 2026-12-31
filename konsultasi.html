@@ -45,11 +45,11 @@ async function jawab(tipe,k){const x=K[k];aksi.innerHTML='';pesan(k,true);pesan(
  pesan(h+'\n\n'+x.g+'\n\nHarga pasti setelah HP diperiksa.');
  if(WA_TOKO){const a=document.createElement('a');a.className='btn';a.target='_blank';a.textContent='Lanjut ke WhatsApp';a.href='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`Halo Azzam Cell, saya mau servis ${tipe}, keluhan: ${k}.`);aksi.append(a)}
  tombol('Tanya lagi',mulai)}
-function cekStatus(){pesan('Masukkan nomor nota dan 4 angka terakhir nomor WhatsApp Anda.');
- aksi.innerHTML='<form style="display:flex;gap:8px;flex-wrap:wrap;width:100%"><input required placeholder="No. nota, contoh: AC-00012" aria-label="Nomor nota"><input required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 angka WA" aria-label="4 angka terakhir WA"><button>Cek</button></form>';
- aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const n=+ev.target[0].value.replace(/\D/g,''),h=ev.target[1].value;aksi.innerHTML='';
-  const{data,error}=await db.rpc('cek_status',{p_id:n,p_hp:h}),s=data&&data[0];
-  pesan(error?'Status belum bisa dicek sekarang.':!s?'Data tidak ditemukan. Periksa lagi nomornya.':`${s.perangkat}\nStatus: ${s.status}${s.status=='Proses'&&s.progres?' ('+s.progres+')':''}\nTanggal masuk: ${s.masuk}${s.selesai?'\nSelesai: '+s.selesai:''}${s.diambil?'\nSudah diambil: '+s.diambil:''}`);
+function cekStatus(){chat.innerHTML='';pesan('Silakan masukkan nomor nota Anda.');
+ aksi.innerHTML='<form style="display:flex;gap:8px;width:100%"><input required placeholder="No. nota, contoh: AC-00012" aria-label="Nomor nota"><button>Cek</button></form>';
+ aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const n=+ev.target[0].value.replace(/\D/g,'');aksi.innerHTML='';
+  const{data,error}=await db.rpc('cek_status',{p_id:n}),s=data&&data[0];
+  pesan(error?'Status belum bisa dicek sekarang.':!s?'Data tidak ditemukan. Periksa lagi nomor notanya.':`${s.perangkat}\nStatus: ${s.status}${s.status=='Proses'&&s.progres?' ('+s.progres+')':''}\nTanggal masuk: ${s.masuk}${s.selesai?'\nSelesai: '+s.selesai:''}${s.diambil?'\nSudah diambil: '+s.diambil:''}`);
   tombol('Kembali',mulai)}}
 mulai();
 </script></body></html>
