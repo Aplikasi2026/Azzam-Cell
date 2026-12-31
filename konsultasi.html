@@ -1,0 +1,51 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Konsultasi Servis - Azzam Cell</title><link rel="icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf2ff;color:#10234d;font:15px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff}
+header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#0a2a6e;color:#fff;border-bottom:4px solid #ffd21f}header img{width:40px;border-radius:10px}
+#chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:14px;background:#eaf2ff;white-space:pre-line;align-self:flex-start}.me{align-self:flex-end;background:#0b57d0;color:#fff}
+#aksi{padding:12px 16px;border-top:1px solid #d5dbe6;display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;background:#0b57d0;color:#fff;text-decoration:none;cursor:pointer}
+input{flex:1;min-width:0;font:inherit;padding:10px;border:1px solid #b9cbee;border-radius:10px}
+</style></head><body><main>
+<header><img src="icon-192.png" alt=""><b>Konsultasi Azzam Cell Harjamukti</b></header>
+<div id="chat" aria-live="polite"></div><div id="aksi"></div></main>
+<script>
+/* ISI DI SINI */
+const WA_TOKO='';   // contoh: '6281234567890'
+const JASA={'LCD / Layar':0,'Baterai':0,'Konektor cas':0}; // jasa pasang (Rp), 0 = belum diisi
+
+const db=supabase.createClient('https://bgrynaxgtjlclmyqfskp.supabase.co','sb_publishable_kzS9jwXu2265kZuNSP8DbQ_qKJ5qmSo',{auth:{persistSession:false}});
+const K={
+'LCD / Layar':{cari:'lcd',info:'Layar pecah, bergaris, atau gelap biasanya perlu ganti LCD. Bisa juga hanya soket yang longgar.',g:'Garansi 7 hari. Tidak berlaku jika pecah, tertekan, atau kena air.'},
+'Baterai':{cari:'bat',info:'Cepat habis, mati mendadak, atau kembung menandakan baterai perlu dicek. Jika kembung, jangan dicas lagi.',g:'Garansi 30 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.'},
+'Konektor cas':{cari:'konektor|con[ .]*(cas|tc)|charger',info:'Susah dicas bisa karena kabel, adaptor, kotoran, atau konektor rusak. Coba dulu kabel lain.',g:'Garansi 14 hari. Tidak berlaku jika kemasukan air atau patah.'},
+'Software':{info:'Hang, bootloop, atau lemot perlu dicek. Cadangkan data jika HP masih menyala.',g:'Garansi 3 hari. Data hasil reset tidak dapat dijamin.'},
+'Mati total':{info:'Penyebabnya bisa baterai, tombol, atau mesin, jadi harus dicek langsung.',g:'Garansi 7 hari untuk kerusakan yang sama.'},
+'Kena air':{info:'Segera matikan, jangan dicas, dan jangan dipanaskan. Bawa ke toko secepatnya.',g:'Tanpa garansi karena korosi dapat muncul kembali.'},
+'Lainnya':{info:'Ceritakan keluhannya ke teknisi, ya. Kami cek dulu.',g:'Garansi 7 hari untuk bagian yang diperbaiki.'}};
+const chat=document.getElementById('chat'),aksi=document.getElementById('aksi'),rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+function pesan(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;chat.append(d);chat.scrollTop=chat.scrollHeight;return d}
+function tombol(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;aksi.append(b)}
+function mulai(){chat.innerHTML='';pesan('Halo! Saya asisten otomatis Azzam Cell. Apa merk dan tipe HP Anda?');tanyaTipe()}
+function tanyaTipe(){aksi.innerHTML='<form style="display:flex;gap:8px;width:100%"><input required minlength="2" maxlength="50" placeholder="Contoh: Samsung A15" aria-label="Merk dan tipe HP"><button>Kirim</button></form>';
+ aksi.firstChild.onsubmit=ev=>{ev.preventDefault();const t=ev.target[0].value.trim();if(!t)return;pesan(t,true);tanyaKeluhan(t)}}
+function tanyaKeluhan(tipe){pesan('Apa keluhannya?');aksi.innerHTML='';Object.keys(K).forEach(k=>tombol(k,()=>jawab(tipe,k)))}
+async function jawab(tipe,k){const x=K[k];aksi.innerHTML='';pesan(k,true);pesan(x.info);
+ let h='Biaya ditentukan setelah HP dicek teknisi.';
+ if(x.cari){const tunggu=pesan('Mengecek harga...');
+  const merk=/^(samsung|xiaomi|oppo|vivo|realme|infinix|apple)\s+/i;
+  try{let{data,error}=await db.rpc('cek_harga',{p_tipe:tipe,p_kata:x.cari});
+   if(!error&&!data.length&&merk.test(tipe))({data,error}=await db.rpc('cek_harga',{p_tipe:tipe.replace(merk,''),p_kata:x.cari}));
+   if(error)throw error;
+   const j=JASA[k]||0;
+   h=data.length?'Perkiraan biaya'+(j?' (termasuk jasa pasang)':' (belum termasuk jasa pasang)')+':\n'+data.map(d=>'• '+d.nama+': '+rp(+d.harga+j)).join('\n'):'Harga untuk tipe ini belum ada di daftar. Silakan tanyakan ke toko.';
+  }catch(_){h='Harga belum bisa dicek sekarang. Silakan tanyakan ke toko.'}
+  tunggu.remove()}
+ pesan(h+'\n\n'+x.g+'\n\nHarga pasti setelah HP diperiksa.');
+ if(WA_TOKO){const a=document.createElement('a');a.className='btn';a.target='_blank';a.textContent='Lanjut ke WhatsApp';a.href='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`Halo Azzam Cell, saya mau servis ${tipe}, keluhan: ${k}.`);aksi.append(a)}
+ tombol('Tanya lagi',mulai)}
+mulai();
+</script></body></html>
