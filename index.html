@@ -474,10 +474,12 @@ function edit(id){
  const s=S.find(x=>x.id==id);
  $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
  <label>Cari sparepart<input placeholder="Ketik nama sparepart..." oninput="this.form.part.innerHTML=opsiPart(this.value)"></label>
- <label>Sparepart dari daftar harga<select name="part" onchange="isiHarga(this)">${opsiPart('')}</select></label>
+ <label>Sparepart dari daftar harga<select name="part" data-jenis="${e(s.jenis)}" onchange="isiHarga(this)">${opsiPart('')}</select></label>
  ${inp('modal','Modal sparepart terpakai',`class="uang" type="text" inputmode="numeric" value="${titik(s.modal)}"`)}${inp('dibayar','Dibayar konsumen',`class="uang" type="text" inputmode="numeric" value="${titik(s.dibayar)}"`)}${inp('persen','Maintenance alat (%)',`type="number" min="0" max="100" value="${s.persen}"`)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan update</button></form>`}
-const UP=70;
-function isiHarga(el){if(!el.value)return;const h=+el.value;el.form.modal.value=titik(h);el.form.dibayar.value=titik(Math.round(h*(100+UP)/100))}
+/* ATURAN HARGA: untung = UP% dari modal, tetapi tidak kurang dari jasa minimum per jenis kerusakan */
+const UP=70,JASA_MIN={'LCD / Layar':50000,'Baterai':30000,'Konektor cas':35000,'Software':30000,'Mati total':75000,'Kena air':50000,'Lainnya':25000};
+const hargaJual=(modal,jenis)=>Math.max(Math.round(modal*(100+UP)/100),modal+(JASA_MIN[jenis]??JASA_MIN['Lainnya']));
+function isiHarga(el){if(!el.value)return;const h=+el.value;el.form.modal.value=titik(h);el.form.dibayar.value=titik(hargaJual(h,el.dataset.jenis))}
 function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
  return '<option value="">Pilih</option>'+B.filter(b=>k.every(w=>b.nama.toLowerCase().includes(w))).slice(0,50).map(b=>`<option value="${Math.round(b.harga)}">${e(b.nama)} - ${rp(b.harga)}</option>`).join('')}
 async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target);delete d.part;const lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
@@ -532,7 +534,8 @@ Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(
  <div class="pb pbsm"><div class="fld lite"><span>${svg(IC.cal)}</span><label><input type="month" lang="en-US" aria-label="Bulan" value="${bulan}" onchange="bulan=this.value;render()"></label></div></div></section>
  <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span></div>
  <div class="sumwrap">${baris.map(([a,b,ik])=>`<div class="sumrow"><span>${svg(IC[ik])}</span><span class="lbl">${a}</span><span class="val">${rp(b)}</span></div>`).join('')}
- <button class="btnlite" onclick="csv()">${svg(IC.dl)}<span>Ekspor CSV servis</span></button></div></section>
+ <button class="btnlite" onclick="csv()">${svg(IC.dl)}<span>Ekspor CSV servis</span></button>
+ <button class="btnlite" onclick="cadangkan()">${svg(IC.dl)}<span>Cadangkan semua data</span></button><p>${infoCadangan()}</p></div></section>${laporan()}
  <form class="panel" onsubmit="tambah(event,'pengeluaran')"><div class="ph"><span class="phi">${svg(IC.calc)}</span><b>Pengeluaran (belanja alat, listrik, dll.)</b></div>
  <div class="pb pbcol"><div class="fld lite"><span>${svg(IC.cart)}</span><input name="keterangan" required placeholder="Masukkan nama pengeluaran..." aria-label="Nama pengeluaran"></div>
  <div class="fld lite"><span>${svg(IC.wrench)}</span><select name="sumber" aria-label="Sumber dana"><option value="lain">Dari keuntungan</option><option value="maintenance">Dari saldo maintenance</option></select></div>
@@ -600,6 +603,24 @@ function ekspor(){
  const ws=XLSX.utils.aoa_to_sheet([['Nama Produk','Harga','Toko','Jumlah','Tanggal'],...l.map(b=>[b.nama,Math.round(b.harga),b.toko||'',b.jumlah,b.tanggal])]);
  l.forEach((_,i)=>ws['B'+(i+2)].z='#,##0');ws['!cols']=[{wch:80},{wch:14},{wch:18},{wch:8},{wch:12}];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Harga');XLSX.writeFile(wb,`harga-azzam-cell-${hari()}.xlsx`)}
+const KUNCI_CADANGAN='azzam-cadangan';
+function infoCadangan(){let t=0;try{t=+localStorage.getItem(KUNCI_CADANGAN)||0}catch(_){}
+ if(!t)return 'Belum pernah dicadangkan di perangkat ini. Sebaiknya cadangkan sekarang.';
+ const h=Math.floor((Date.now()-t)/864e5);
+ return `Cadangan terakhir: ${new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}.`+(h>=7?' Sudah lebih dari seminggu, waktunya cadangkan lagi.':'')}
+function cadangkan(){const wb=XLSX.utils.book_new();
+ for(const[nama,data]of[['Servis',S],['Pembelian',B],['Pengeluaran',P]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),nama);
+ XLSX.writeFile(wb,`cadangan-azzam-cell-${hari()}.xlsx`);
+ try{localStorage.setItem(KUNCI_CADANGAN,Date.now())}catch(_){}render()}
+function enamBulan(){const[y,m]=bulan.split('-').map(Number);
+ return[5,4,3,2,1,0].map(n=>{const d=new Date(y,m-1-n,1);return{kunci:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),nama:d.toLocaleDateString('id-ID',{month:'short',year:'2-digit'})}})}
+function laporan(){if(!bulan)return '';const bl=enamBulan();
+ const u=bl.map(b=>S.filter(s=>(s.selesai||'').startsWith(b.kunci)).reduce((t,s)=>t+bagi(s).untung,0)),maks=Math.max(1,...u.map(Math.abs));
+ const n={};S.filter(s=>bl.some(b=>(s.masuk||'').startsWith(b.kunci))).forEach(s=>n[s.jenis]=(n[s.jenis]||0)+1);
+ const j=Object.entries(n).sort((a,b)=>b[1]-a[1]),top=j.length?j[0][1]:1;
+ const baris=(label,nilai,persen,warna)=>`<div style="margin-bottom:10px"><div class="row" style="padding:0"><span>${label}</span><b>${nilai}</b></div><div style="background:var(--tile);border-radius:6px;height:12px"><div style="width:${persen}%;height:12px;border-radius:6px;background:${warna}"></div></div></div>`;
+ return `<section class="panel"><div class="ph sm"><span class="phi">${svg(IC.chart)}</span><b>Keuntungan 6 bulan</b></div><div class="pb">${bl.map((b,i)=>baris(b.nama,rp(u[i]),Math.abs(u[i])/maks*100,u[i]<0?'#d93025':'var(--blue)')).join('')}</div></section>
+ <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.wrench)}</span><b>Kerusakan terbanyak</b></div><div class="pb">${j.length?j.map(([k,v])=>baris(e(k),v+' HP',v/top*100,'var(--blue)')).join(''):'Belum ada servis masuk dalam 6 bulan ini.'}</div></section>`}
 function footer(k){const f=$('#ftr');
  if(!k){f.hidden=true;f.innerHTML='';f.className='';return}
  const x=FT[k];f.hidden=false;
