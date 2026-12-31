@@ -1,0 +1,86 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Azzam Cell Harjamukti</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(180deg,#dcebff,#f4f8ff 340px);color:#0b1f44;font:15px 'Plus Jakarta Sans',system-ui,sans-serif}
+header{background:linear-gradient(120deg,#06215c,#0b57d0 60%,#22b8f0);color:#fff;padding:26px 20px 44px;text-align:center;border-radius:0 0 28px 28px;box-shadow:0 10px 28px #0b57d055}header b{font-size:23px;font-weight:800;letter-spacing:.3px}
+nav,main{max-width:640px;margin:auto;padding:12px}
+nav{display:flex;gap:4px;overflow-x:auto;background:#fff;border-radius:16px;padding:6px;margin-top:-26px;width:calc(100% - 24px);box-shadow:0 8px 24px #0b3d9126;position:sticky;top:8px;z-index:5}nav:empty{display:none}
+nav button{flex:1;white-space:nowrap;padding:11px 8px;box-shadow:none}
+button,.btn{background:linear-gradient(135deg,#0b57d0,#1a8cf0);color:#fff;border:0;border-radius:11px;padding:12px 15px;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 4px 12px #0b57d033}button:active{transform:scale(.97)}
+.alt{background:#e7f0ff;color:#0b3d91;box-shadow:none}.del{background:#c62f2f;box-shadow:none}
+.card{background:#fff;border-radius:18px;padding:18px;margin-bottom:12px;border:1px solid #d5e4fb;box-shadow:0 6px 20px #0b3d9114}
+h3{margin:18px 4px 8px;color:#0b3d91}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:11px}input,select,textarea{width:100%;padding:12px;border:1.5px solid #c3d8f7;border-radius:11px;font:500 15px 'Plus Jakarta Sans',system-ui,sans-serif;margin-top:4px;background:#f8fbff;color:#0b1f44}input:focus,select:focus{outline:3px solid #6cc4ff66;border-color:#0b57d0}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.login{max-width:360px;margin:-22px auto 0;padding:26px}.login button{width:100%;margin-top:6px}
+#nota{background:#fff;color:#000;max-width:520px;margin:12px auto;padding:22px;border:1px solid #c3d8f7;border-top:8px solid #0b57d0;border-radius:14px}#nota h2{margin:0;color:#0b3d91}#nota hr{border:0;border-top:2px dashed #0b3d91}
+@media print{header,nav,main,.noprint{display:none!important}body{background:#fff;min-height:0}#nota{border:0;margin:0}@page{size:A5;margin:8mm}}
+</style></head><body>
+<header><b>Azzam Cell Harjamukti</b></header>
+<nav id="nav" class="noprint"></nav><main id="app"></main><div id="notaBox"></div>
+<script>
+const URL_DB='https://vyszdoblvffaqwchsukh.supabase.co';
+const KEY='sb_publishable_FreGJ4qAbUC8ldBrlFqdEw__pkdEv20';
+const db=supabase.createClient(URL_DB,KEY);
+const GARANSI={'LCD / Layar':'Garansi 7 hari. Tidak berlaku jika pecah, tertekan, atau kena air.','Baterai':'Garansi 30 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.','Konektor cas':'Garansi 14 hari. Tidak berlaku jika kemasukan air atau patah.','Software':'Garansi 3 hari. Data hasil reset tidak dapat dijamin.','Mati total':'Garansi 7 hari untuk kerusakan yang sama.','Kena air':'Tanpa garansi karena korosi dapat muncul kembali.','Lainnya':'Garansi 7 hari untuk bagian yang diperbaiki.'};
+const PROGRES=['Sedang dicek','Menunggu sparepart','Proses bongkar','Proses perekatan lem pada LCD','Proses solder','Proses instal software','Uji coba fungsi'];
+let S=[],B=[],P=[],tab='Terima',bulan=hari().slice(0,7),cari='';
+const $=s=>document.querySelector(s);
+function hari(){return new Date().toLocaleDateString('sv')}
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rp=n=>'Rp'+Math.round(n||0).toLocaleString('id-ID');
+const no=s=>'AC-'+String(s.id).padStart(5,'0');
+function bagi(s){const laba=(+s.dibayar||0)-(+s.modal||0),alat=Math.max(0,laba)*(s.persen??10)/100;return{alat,untung:laba-alat}}
+const inp=(n,l,a='')=>`<label>${l}<input name="${n}" ${a}></label>`;
+const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(x=>`<option ${x==v?'selected':''}>${e(x)}</option>`).join('')}</select></label>`;
+const data=f=>Object.fromEntries(new FormData(f));
+async function run(q){const{data:d,error}=await q;if(error){alert('Gagal: '+error.message);throw error}return d}
+async function load(){
+ [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(t=>run(db.from(t).select('*').order('id',{ascending:false}))));render()}
+function wa(s){
+ let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
+ const isi={Diterima:`HP sudah kami terima. Konfirmasi kerusakan: ${s.jenis} - ${s.keluhan}. Estimasi biaya: ${rp(s.estimasi)}. Balas SETUJU untuk kami lanjutkan.`,Proses:`Update perbaikan: ${s.progres}.`,Berhasil:`Perbaikan selesai. Total: ${rp(s.dibayar)}. HP sudah bisa diambil. ${GARANSI[s.jenis]}`,Return:`Mohon maaf, HP tidak bisa diperbaiki${s.alasan?': '+s.alasan:''}. Silakan diambil kembali. Biaya: ${rp(s.dibayar)}.`}[s.status];
+ return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo ${s.nama}, dari Azzam Cell Harjamukti.\nNo. nota ${no(s)} (${s.merk} ${s.tipe})\n${isi}\nTerima kasih.`)}
+function nota(id){
+ const s=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(s.status);
+ const r=(a,b)=>`<div class="row"><span>${a}</span><b>${e(b)}</b></div>`;
+ $('#notaBox').innerHTML=`<div id="nota"><h2>Azzam Cell Harjamukti</h2><div>${selesai?'Kwitansi':'Tanda terima servis'} ${no(s)}</div><hr>
+ ${r('Tanggal masuk',s.masuk)}${selesai?r('Tanggal selesai',s.selesai):''}${r('Konsumen',s.nama)}${r('WhatsApp',s.wa)}${r('HP',s.merk+' '+s.tipe)}${r('Kerusakan',s.jenis)}${r('Keterangan',s.keluhan)}${r('Kelengkapan',s.kelengkapan||'-')}${r('Status',s.status=='Return'?'Tidak bisa diperbaiki':s.status)}<hr>
+ ${selesai?r('Total dibayar',rp(s.dibayar)):r('Estimasi biaya',rp(s.estimasi))}
+ <p>${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]:'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
+ <div class="row" style="margin-top:30px;text-align:center"><span>Konsumen<br><br><br>(.................)</span><span>Teknisi<br><br><br>(.................)</span></div>
+ <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div></div>`;
+ $('#nota').scrollIntoView()}
+function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>
+ <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div><div id="u${s.id}"></div></div>`}
+function edit(id){
+ const s=S.find(x=>x.id==id);
+ $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
+ <label>Sparepart dari daftar harga<select onchange="this.form.modal.value=this.value"><option value="${s.modal}">Pilih</option>${B.map(b=>`<option value="${b.harga}">${e(b.nama)} - ${rp(b.harga)} (${b.tanggal})</option>`).join('')}</select></label>
+ ${inp('modal','Modal sparepart terpakai',`type="number" min="0" value="${s.modal}"`)}${inp('dibayar','Dibayar konsumen',`type="number" min="0" value="${s.dibayar}"`)}${inp('persen','Maintenance alat (%)',`type="number" min="0" max="100" value="${s.persen}"`)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan update</button></form>`}
+async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target),lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
+ d.selesai=selesai?lama.selesai||hari():null;
+ await run(db.from('servis').update(d).eq('id',id));await load();nota(id)}
+async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);ev.submitter.disabled=true;
+ try{const r=await run(db.from(t).insert(d).select().single());await load();if(t=='servis')nota(r.id)}finally{ev.submitter.disabled=false}}
+async function hapus(t,id){if(confirm('Hapus data ini?')){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';load()}}
+function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const k=['id','masuk','selesai','nama','merk','tipe','jenis','status','modal','dibayar','persen'];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[k,...S.map(s=>k.map(x=>s[x]))].map(r=>r.map(q).join()).join('\n')],{type:'text/csv'}));a.download='servis.csv';a.click()}
+const V={
+Terima:()=>`<form class="card" onsubmit="tambah(event,'servis')">${inp('nama','Nama konsumen','required')}${inp('wa','Nomor WhatsApp','required inputmode="tel"')}${inp('merk','Merk HP','required list="merk"')}<datalist id="merk">${['Samsung','Xiaomi','Oppo','Vivo','Realme','Infinix','iPhone'].map(m=>`<option>${m}`).join('')}</datalist>${inp('tipe','Type HP','required')}${sel('jenis','Jenis kerusakan',Object.keys(GARANSI))}${inp('keluhan','Keterangan kerusakan','required')}${inp('kelengkapan','Kelengkapan (SIM, casing, dll.)')}${inp('estimasi','Estimasi biaya','type="number" min="0" value="0"')}<button>Terima HP & buat tanda terima</button></form>`,
+Servis:()=>['Diterima','Proses','Berhasil','Return'].map(st=>{const l=S.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join(''),
+Harga:()=>`<form class="card" onsubmit="tambah(event,'pembelian')">${inp('nama','Nama barang + type HP','required')}${inp('toko','Toko')}${inp('harga','Harga satuan','type="number" min="0" required')}${inp('jumlah','Jumlah','type="number" min="1" value="1"')}<button>Simpan harga</button></form>${inp('c','Cari barang',`value="${e(cari)}" oninput="cari=this.value;daftar()"`)}<div id="daftar"></div>`,
+Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(p=>p.tanggal.startsWith(bulan)),j=(a,f)=>a.reduce((t,v)=>t+ +f(v),0);
+ const u=j(l,s=>bagi(s).untung),k=j(x,p=>p.nominal);
+ return `<label>Bulan<input type="month" value="${bulan}" onchange="bulan=this.value;render()"></label><div class="card">${[['Uang diterima',j(l,s=>s.dibayar)],['Modal sparepart',j(l,s=>s.modal)],['Maintenance alat',j(l,s=>bagi(s).alat)],['Keuntungan',u],['Pengeluaran lain',k],['Sisa bersih',u-k]].map(([a,b])=>`<div class="row"><span>${a}</span><b>${rp(b)}</b></div>`).join('')}<div class="acts"><button onclick="csv()">Ekspor CSV servis</button></div></div>
+ <form class="card" onsubmit="tambah(event,'pengeluaran')">${inp('keterangan','Pengeluaran (belanja alat, listrik, dll.)','required')}${inp('nominal','Nominal','type="number" min="0" required')}<button>Catat pengeluaran</button></form>`+x.map(p=>`<div class="card row"><span>${p.tanggal} · ${e(p.keterangan)}<br><b>${rp(p.nominal)}</b></span><button class="del" onclick="hapus('pengeluaran',${p.id})">Hapus</button></div>`).join('')}};
+function daftar(){$('#daftar').innerHTML=B.filter(b=>b.nama.toLowerCase().includes(cari.toLowerCase())).map(b=>{const lama=B.find(o=>o.id<b.id&&o.nama.toLowerCase()==b.nama.toLowerCase());return `<div class="card row"><span><b>${e(b.nama)}</b><br>${e(b.toko)} · ${b.tanggal} · ${b.jumlah} pcs${lama?'<br>Sebelumnya '+rp(lama.harga):''}</span><span><b>${rp(b.harga)}</b><br><button class="del" onclick="hapus('pembelian',${b.id})">Hapus</button></span></div>`}).join('')}
+function render(){$('#nav').innerHTML=Object.keys(V).map(k=>`<button class="${k==tab?'':'alt'}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${k}</button>`).join('')+'<button class="alt" onclick="db.auth.signOut().then(()=>location.reload())">Keluar</button>';
+ $('#app').innerHTML=V[tab]();if(tab=='Harga')daftar()}
+async function login(ev){ev.preventDefault();const d=data(ev.target);
+ if(d.user.trim().toLowerCase()!='azzam')return alert('User atau password salah');
+ const{error}=await db.auth.signInWithPassword({email:'azzam@azzamcell.app',password:d.password});error?alert('Login gagal: '+error.message):load()}
+db.auth.getSession().then(({data:d})=>d.session?load():$('#app').innerHTML=`<form class="card login" onsubmit="login(event)">${inp('user','User','required autocomplete="username"')}${inp('password','Password','type="password" required autocomplete="current-password"')}<button>Masuk</button></form>`);
+</script></body></html>
