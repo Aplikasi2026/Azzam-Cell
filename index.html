@@ -563,6 +563,12 @@ function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
  const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${GARANSI[s.jenis]||''}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
  return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan nomor nota di atas dan 4 digit terakhir nomor WhatsApp ini.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
+/* kartu garansi siap cetak, dibuka di jendela baru */
+function kartuGaransi(id){const s=S.find(x=>x.id==id),lama=HARI_GARANSI[s.jenis]||0,mulai=s.diambil||s.selesai;
+ if(s.status!='Berhasil'||!mulai)return popup('Belum bisa','Kartu garansi hanya untuk servis yang sudah berhasil dan diambil.');
+ const sampai=lama?new Date(new Date(String(mulai).slice(0,10)+'T00:00:00').getTime()+lama*864e5).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-';
+ const w=window.open('','_blank','width=420,height=640');if(!w)return popup('Pop-up diblokir','Izinkan pop-up untuk mencetak kartu garansi.');
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kartu garansi ${no(s)}</title><style>body{font-family:sans-serif;padding:16px;font-size:13px}h2{margin:0 0 6px}.box{border:2px solid #000;border-radius:8px;padding:14px}.ttd{display:flex;justify-content:space-between;margin-top:30px}</style></head><body><div class="box"><h2>Kartu Garansi</h2><div>Azzam Cell Harjamukti</div><hr><div>No. nota: <b>${no(s)}</b></div><div>Nama: <b>${e(s.nama)}</b></div><div>WhatsApp: ${e(s.wa)}</div><div>Perangkat: ${e(s.merk)} ${e(s.tipe)}</div><div>Servis: ${e(s.jenis)}</div><div>Tanggal diambil: ${String(mulai).slice(0,10)}</div><div>Garansi berlaku sampai: <b>${sampai}</b></div><p>${e(GARANSI[s.jenis]||'Tanpa garansi.')}</p><div class="ttd"><div>Konsumen<br><br>(${e(s.nama)})</div><div>Teknisi<br><br>(Azzam Cell)</div></div></div><script>window.onload=()=>print()<\/script></body></html>`);w.document.close()}
 function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
  return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
@@ -580,7 +586,7 @@ function nota(id){
  <p class="bilang">Terbilang: ${terbilang(total)}</p>
  <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]||'':'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
  <div class="ttd"><div>Konsumen<span>${e(s.nama)}</span></div><div>Teknisi<span>Azzam Cell</span></div></div>
- <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div></div>`;
+ <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div></div>`;
  $('#nota').scrollIntoView()}
 function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>${TEKNISI?`<div>Keluhan: ${e(s.keluhan)}</div>
  <div class="acts"><button onclick="edit(${s.id})">Ubah status</button><button class="alt" onclick="lihatFoto(${s.id})">Foto</button></div>`:`<div><b>${statusBayar(s)}</b></div>
@@ -771,8 +777,13 @@ const belumAmbil=()=>S.filter(s=>['Berhasil','Return'].includes(s.status)&&!s.di
 function cocok(s,q){q=q.trim().toLowerCase();if(!q)return true;
  const d=q.replace(/\D/g,''),hp=v=>String(v||'').replace(/\D/g,'').replace(/^(62|0)/,'');
  return (s.nama+' '+no(s)).toLowerCase().includes(q)||(/^[\d\s+-]+$/.test(q)&&d.length>=4&&hp(s.wa).includes(hp(d)))}
+/* riwayat pelanggan: muncul saat pencarian (nama/nomor WA) cocok dengan servis */
+function riwayatPelanggan(f){if(!cariS.trim()||!f.length)return '';const n=nomor(f[0].wa);if(!n)return '';
+ const l=S.filter(s=>nomor(s.wa)===n).sort((a,b)=>String(b.masuk||'').localeCompare(String(a.masuk||'')));
+ const tot=l.reduce((t,s)=>t+(+s.dibayar||0),0);
+ return `<div class="card"><b>Riwayat pelanggan: ${e(l[0].nama)} · ${l.length}x servis</b>${TEKNISI?'':`<div>Total dibayar: ${rp(tot)}</div>`}${l.map(s=>`<div class="row"><span>${s.masuk} · ${no(s)} · ${e(s.merk)} ${e(s.tipe)} · ${e(s.jenis)}</span><span>${e(s.status)}${TEKNISI?'':' · '+rp(s.dibayar)}</span></div>`).join('')}</div>`}
 function daftarServis(){const f=S.filter(s=>cocok(s,cariS));
- $('#daftarServis').innerHTML=['Diterima','Proses','Berhasil','Return'].map(st=>{const l=f.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join('')}
+ $('#daftarServis').innerHTML=riwayatPelanggan(f)+['Diterima','Proses','Berhasil','Return'].map(st=>{const l=f.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join('')}
 function pengingat(){const l=belumAmbil();if(TEKNISI||!l.length)return '';
  return `<h3>HP selesai, belum diambil (${l.length})</h3>`+l.map(s=>{const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),
   t=`Halo Bapak/Ibu ${s.nama}, kami dari Azzam Cell Harjamukti. Sekadar mengingatkan, HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'sudah dapat diambil kembali':'sudah selesai diperbaiki'} sejak ${lewat(s.selesai)?lewat(s.selesai)+' hari yang lalu':'hari ini'}. Mohon berkenan mengambilnya saat ada waktu. Terima kasih.`;
