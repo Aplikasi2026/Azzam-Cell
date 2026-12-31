@@ -316,19 +316,17 @@ nav button span{font-size:clamp(12px,1.3vw,17px);line-height:1}
  #ftr.login-ft{height:auto;min-height:90px;padding-bottom:22px}
 }
 @media print{.ov,#hd,nav,#app,.noprint,.bgw,.dotl,.dotr,#ftr{display:none!important}body{background:#fff;min-height:0;padding:0}#nota{border:0;margin:0}@page{size:A5;margin:8mm}}
+#hd,body.auth #hd{height:auto;padding:10px 16px;background:linear-gradient(180deg,#fff,#e4efff);border-bottom:4px solid #ffd21f}
+#hd::before{display:none}
+#hd img{display:block;width:auto;height:auto;max-width:100%;max-height:200px}
+body.auth #hd img{max-height:280px}
+#nota .lg{display:block;width:260px;max-width:80%;height:auto;margin:0 auto 6px}
+#nota .jdl{text-align:center;font-weight:800}
+@media print{#nota .lg{width:65mm}}
 </style></head><body>
 <div class="bgw" aria-hidden="true"><svg viewBox="0 0 1311 300" preserveAspectRatio="none"><path d="M0,120 C300,40 600,160 900,90 S1200,40 1311,80 L1311,300 L0,300Z" fill="#8cc3ff" opacity=".35"/><path d="M0,160 C350,90 700,200 1000,140 S1250,110 1311,140 L1311,300 L0,300Z" fill="#2d7ff0" opacity=".6"/><path d="M0,210 C300,160 650,240 950,200 S1250,170 1311,190 L1311,300 L0,300Z" fill="#0b57d0"/><path d="M0,250 C400,210 800,280 1311,240 L1311,300 L0,300Z" fill="#0a2a6e"/></svg></div>
 <div class="dotl" aria-hidden="true"></div><div class="dotr" aria-hidden="true"></div>
-<header id="hd">
- <div class="hd-dots" aria-hidden="true"></div>
- <div class="hd-main">
-  <svg class="logo" viewBox="0 0 130 110" fill="none" aria-hidden="true"><ellipse cx="65" cy="56" rx="60" ry="24" transform="rotate(-20 65 56)" stroke="#fff" stroke-width="5"/><rect x="40" y="10" width="46" height="88" rx="9" fill="#0a3a92" stroke="#fff" stroke-width="5" transform="rotate(14 63 54)"/><circle cx="66" cy="84" r="2.6" fill="#fff" transform="rotate(14 63 54)"/></svg>
-  <span class="hd-div" aria-hidden="true"></span>
-  <div class="hd-txt"><div class="hd-name">Azzam Cell <em>Harjamukti</em></div><div class="hd-tag">Solusi Digital, Lebih Dekat dengan Anda</div></div>
- </div>
- <svg class="hd-phones" viewBox="0 0 250 165" aria-hidden="true"><defs><linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5f8fd"/><stop offset=".5" stop-color="#bcc7db"/><stop offset="1" stop-color="#6e7b95"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2f6e"/><stop offset=".5" stop-color="#6a3cf0"/><stop offset="1" stop-color="#1c3fb0"/></linearGradient></defs><rect x="6" y="20" width="108" height="140" rx="22" fill="url(#gs)" transform="rotate(-8 60 90)"/><rect x="20" y="32" width="46" height="46" rx="11" fill="#5a6376" transform="rotate(-8 60 90)"/><g transform="rotate(-8 60 90)"><circle cx="34" cy="46" r="8" fill="#1d2230"/><circle cx="52" cy="46" r="8" fill="#1d2230"/><circle cx="34" cy="64" r="8" fill="#1d2230"/><circle cx="52" cy="64" r="8" fill="#1d2230"/></g><rect x="112" y="6" width="126" height="152" rx="24" fill="#0d1230" transform="rotate(4 175 82)"/><rect x="120" y="14" width="110" height="136" rx="18" fill="url(#gd)" transform="rotate(4 175 82)"/><rect x="155" y="18" width="40" height="8" rx="4" fill="#0d1230" transform="rotate(4 175 82)"/></svg>
- <svg class="hd-sw" viewBox="0 0 1311 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,6 C400,34 900,-2 1311,22 L1311,34 C900,16 420,46 0,18Z" fill="#ffd21f"/></svg>
-</header>
+<header id="hd"><img src="logo.png" alt="Azzam Cell Harjamukti - Solusi Digital, Lebih Dekat dengan Anda" width="900" height="600"></header>
 <nav id="nav" class="noprint"></nav><main id="app"></main><div id="notaBox"></div>
 <footer id="ftr" hidden></footer>
 <script>
@@ -387,7 +385,7 @@ const svg=(b,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="c
 const ikon=k=>svg(IC[k],'nav-ic');
 const GARANSI_KEYS=Object.keys(GARANSI);
 function popup(judul,pesan,tanya,ya='Ya, hapus'){return new Promise(ok=>{const o=document.createElement('div');o.className='ov';
- o.innerHTML=`<div class="pop" role="dialog"><img src="icon-192.png" alt=""><h3>${e(judul)}</h3><p>${e(pesan)}</p><div class="acts">${tanya?'<button class="alt">Gak jadi</button>':''}<button>${tanya?ya:'Sip, bro'}</button></div></div>`;
+ o.innerHTML=`<div class="pop" role="dialog"><img src="icon-192.png" alt=""><h3>${e(judul)}</h3><p>${e(pesan)}</p><div class="acts">${tanya?'<button class="alt">Batal</button>':''}<button>${tanya?ya:'Oke'}</button></div></div>`;
  document.body.append(o);o.querySelectorAll('button').forEach(b=>b.onclick=()=>{o.remove();ok(!b.classList.contains('alt'))})})}
 function hari(){return new Date().toLocaleDateString('sv')}
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -402,7 +400,7 @@ document.addEventListener('input',ev=>{const i=ev.target;if(!i.classList.contain
  const kanan=i.value.slice(i.selectionEnd).replace(/\D/g,'').length;i.value=titik(i.value);
  let p=i.value.length,n=0;while(p>0&&n<kanan){if(/\d/.test(i.value[--p]))n++}i.setSelectionRange(p,p)});
 const data=f=>{const d=Object.fromEntries(new FormData(f));f.querySelectorAll('input.uang').forEach(i=>d[i.name]=angka(i.value));return d};
-async function run(q){const{data:d,error}=await q;if(error){popup('Waduh, gagal',error.message);throw error}return d}
+async function run(q){const{data:d,error}=await q;if(error){popup('Gagal',error.message);throw error}return d}
 async function ambil(t){let semua=[],batas=0;
  for(;;){const d=await run(db.from(t).select('*').order('id',{ascending:false}).range(semua.length,semua.length+999));
   semua.push(...d);if(!d.length||(batas&&d.length<batas))return semua;batas=batas||d.length}}
@@ -410,12 +408,12 @@ async function load(){
  [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));render()}
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
- const isi={Diterima:`HP lu udah gue terima. Konfirmasi kerusakan: ${s.jenis} - ${s.keluhan}. Estimasi biaya: ${rp(s.estimasi)}. Bales SETUJU biar gue lanjut kerjain.`,Proses:`Update perbaikan: ${s.progres}.`,Berhasil:`HP lu udah beres. Total: ${rp(s.dibayar)}. Udah bisa lu ambil. ${GARANSI[s.jenis]}`,Return:`Sorry, HP lu gak bisa gue benerin${s.alasan?': '+s.alasan:''}. Ambil lagi ya. Biaya: ${rp(s.dibayar)}.`}[s.status];
- return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo ${s.nama}, dari Azzam Cell Harjamukti.\nNo. nota ${no(s)} (${s.merk} ${s.tipe})\n${isi}\nMakasih, bro.`)}
+ const isi={Diterima:`HP Anda sudah kami terima. Konfirmasi kerusakan: ${s.jenis} - ${s.keluhan}. Estimasi biaya: ${rp(s.estimasi)}. Balas SETUJU agar kami lanjutkan pengerjaannya.`,Proses:`Update perbaikan: ${s.progres}.`,Berhasil:`HP Anda sudah selesai diperbaiki. Total: ${rp(s.dibayar)}. Sudah bisa Anda ambil. ${GARANSI[s.jenis]}`,Return:`Mohon maaf, HP Anda tidak bisa kami perbaiki${s.alasan?': '+s.alasan:''}. Silakan diambil kembali. Biaya: ${rp(s.dibayar)}.`}[s.status];
+ return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo ${s.nama}, dari Azzam Cell Harjamukti.\nNo. nota ${no(s)} (${s.merk} ${s.tipe})\n${isi}\nTerima kasih.`)}
 function nota(id){
  const s=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(s.status);
  const r=(a,b)=>`<div class="row"><span>${a}</span><b>${e(b)}</b></div>`;
- $('#notaBox').innerHTML=`<div id="nota"><h2>Azzam Cell Harjamukti</h2><div>${selesai?'Kwitansi':'Tanda terima servis'} ${no(s)}</div><hr>
+ $('#notaBox').innerHTML=`<div id="nota"><img class="lg" src="logo.png" alt="Azzam Cell Harjamukti"><div class="jdl">${selesai?'Kwitansi':'Tanda terima servis'} ${no(s)}</div><hr>
  ${r('Tanggal masuk',s.masuk)}${selesai?r('Tanggal selesai',s.selesai):''}${r('Konsumen',s.nama)}${r('WhatsApp',s.wa)}${r('HP',s.merk+' '+s.tipe)}${r('Kerusakan',s.jenis)}${r('Keterangan',s.keluhan)}${r('Kelengkapan',s.kelengkapan||'-')}${r('Status',s.status=='Return'?'Tidak bisa diperbaiki':s.status)}<hr>
  ${selesai?r('Total dibayar',rp(s.dibayar)):r('Estimasi biaya',rp(s.estimasi))}
  <p>${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]:'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
@@ -437,7 +435,7 @@ async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target);d
  await run(db.from('servis').update(d).eq('id',id));await load();nota(id)}
 async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;ev.submitter.disabled=true;
  try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis')nota(r.id)}finally{ev.submitter.disabled=false}}
-async function hapus(t,id){if(await popup('Hapus data?','Yakin lu mau hapus data ini? Gak bisa dibalikin.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
+async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
 function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const k=['id','masuk','selesai','nama','merk','tipe','jenis','status','modal','dibayar','persen'];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[k,...S.map(s=>k.map(x=>s[x]))].map(r=>r.map(q).join()).join('\n')],{type:'text/csv'}));a.download='servis.csv';a.click()}
@@ -564,8 +562,8 @@ function render(){document.body.classList.remove('auth');
  if(tab=='Harga')daftar();
  footer(tab=='Terima'?'terima':null)}
 async function login(ev){ev.preventDefault();const d=data(ev.target);
- if(!['azzam','azzam@azzamcell.app'].includes(d.user.trim().toLowerCase()))return popup('Gagal masuk','User atau password lu salah, bro.');
- const{error}=await db.auth.signInWithPassword({email:'azzam@azzamcell.app',password:d.password});error?popup('Gagal masuk',error.message=='Invalid login credentials'?'Password salah, atau akun lu belum dibuat di Supabase.':error.message):load()}
+ if(!['azzam','azzam@azzamcell.app'].includes(d.user.trim().toLowerCase()))return popup('Gagal masuk','User atau password Anda salah.');
+ const{error}=await db.auth.signInWithPassword({email:'azzam@azzamcell.app',password:d.password});error?popup('Gagal masuk',error.message=='Invalid login credentials'?'Password salah, atau akun Anda belum dibuat di Supabase.':error.message):load()}
 function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('#notaBox').innerHTML='';$('#app').style.maxWidth=LEBAR.Login+'px';
  $('#app').innerHTML=`<form class="panel login" onsubmit="login(event)"><div class="ph"><span class="phi">${svg(IC.lock)}</span><b>Login Sistem</b></div>
  <div class="pb">
