@@ -73,6 +73,7 @@ h3{margin:26px 4px 10px;font-size:18px;font-weight:800;color:#0a2a66}
 .fld.lite{grid-template-columns:34px minmax(0,1fr);gap:20px;margin-bottom:18px}
 .fld.lite svg{width:30px;height:30px;color:var(--blue)}
 .fld.lite label>input{height:52px;margin-top:0}
+.fld.lite>select{width:100%;min-width:0;height:44px}
 .money{position:relative}
 .money b{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-weight:800;font-size:17px;color:#0a2a66;z-index:1}
 .money input{padding-left:58px;background:#edf3fc}
@@ -427,6 +428,7 @@ function hari(){return new Date().toLocaleDateString('sv')}
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rp=n=>'Rp'+Math.round(n||0).toLocaleString('id-ID');
 const no=s=>'AC-'+String(s.id).padStart(5,'0');
+const TAG='[Maintenance] ',dariAlat=p=>String(p.keterangan||'').startsWith(TAG);
 function bagi(s){const laba=(+s.dibayar||0)-(+s.modal||0),alat=Math.max(0,laba)*(s.persen??10)/100;return{alat,untung:laba-alat}}
 const inp=(n,l,a='')=>`<label>${l}<input name="${n}" ${a}></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(x=>`<option ${x==v?'selected':''}>${e(x)}</option>`).join('')}</select></label>`;
@@ -478,7 +480,7 @@ function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
 async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target);delete d.part;const lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
  d.selesai=selesai?lama.selesai||hari():null;
  await run(db.from('servis').update(d).eq('id',id));await load();nota(id)}
-async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;ev.submitter.disabled=true;
+async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;
  try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis')nota(r.id)}finally{ev.submitter.disabled=false}}
 async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
 function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
@@ -519,8 +521,10 @@ Harga:()=>`<form class="panel" onsubmit="tambah(event,'pembelian')">
  <section class="panel"><div class="srow"><div class="cirb">${svg(IC.list)}</div><div class="sbox"><label>Cari barang<span class="sin">${svg(IC.search)}<input name="c" value="${e(cari)}" placeholder="Cari barang..." oninput="cari=this.value;tampil=50;daftar()"></span></label></div></div></section>
  <div id="daftar"></div>`,
 Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(p=>p.tanggal.startsWith(bulan)),j=(a,f)=>a.reduce((t,v)=>t+ +f(v),0);
- const u=j(l,s=>bagi(s).untung),k=j(x,p=>p.nominal);
- const baris=[['Uang diterima',j(l,s=>s.dibayar),'trophy'],['Modal sparepart',j(l,s=>s.modal),'gear'],['Maintenance alat',j(l,s=>bagi(s).alat),'wrench'],['Keuntungan',u,'trend'],['Pengeluaran lain',k,'group'],['Sisa bersih',u-k,'calc']];
+ const u=j(l,s=>bagi(s).untung),k=j(x.filter(p=>!dariAlat(p)),p=>p.nominal);
+ /* saldo maintenance: akumulasi semua bulan sampai bulan yang dipilih */
+ const saldo=j(S.filter(s=>s.selesai&&s.selesai.slice(0,7)<=bulan),s=>bagi(s).alat)-j(P.filter(p=>dariAlat(p)&&p.tanggal.slice(0,7)<=bulan),p=>p.nominal);
+ const baris=[['Uang diterima',j(l,s=>s.dibayar),'trophy'],['Modal sparepart',j(l,s=>s.modal),'gear'],['Maintenance alat',j(l,s=>bagi(s).alat),'wrench'],['Keuntungan',u,'trend'],['Pengeluaran lain',k,'group'],['Sisa bersih',u-k,'calc'],['Saldo maintenance',saldo,'wrench']];
  return `<section class="panel"><div class="ph sm"><span class="phi">${svg(IC.cal)}</span><b>Bulan</b></div>
  <div class="pb pbsm"><div class="fld lite"><span>${svg(IC.cal)}</span><label><input type="month" lang="en-US" aria-label="Bulan" value="${bulan}" onchange="bulan=this.value;render()"></label></div></div></section>
  <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span></div>
@@ -528,6 +532,7 @@ Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(
  <button class="btnlite" onclick="csv()">${svg(IC.dl)}<span>Ekspor CSV servis</span></button></div></section>
  <form class="panel" onsubmit="tambah(event,'pengeluaran')"><div class="ph"><span class="phi">${svg(IC.calc)}</span><b>Pengeluaran (belanja alat, listrik, dll.)</b></div>
  <div class="pb pbcol"><div class="fld lite"><span>${svg(IC.cart)}</span><input name="keterangan" required placeholder="Masukkan nama pengeluaran..." aria-label="Nama pengeluaran"></div>
+ <div class="fld lite"><span>${svg(IC.wrench)}</span><select name="sumber" aria-label="Sumber dana"><option value="lain">Dari keuntungan</option><option value="maintenance">Dari saldo maintenance</option></select></div>
  <div class="fld lite"><span>${svg(IC.bag)}</span><input name="nominal" class="uang" type="text" inputmode="numeric" required placeholder="Nominal (Rp)..." aria-label="Nominal"></div>
  <button class="bigbtn md">${svg(IC.plus)}<span>Catat pengeluaran</span></button></div></form>`+x.map(p=>`<div class="card row"><span>${p.tanggal} · ${e(p.keterangan)}<br><b>${rp(p.nominal)}</b></span><button class="del" onclick="hapus('pengeluaran',${p.id})">Hapus</button></div>`).join('')}};
 let tampil=50;
