@@ -1,5 +1,6 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Azzam Cell Harjamukti</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#06215c">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0a2a6e;--blue:#0b57d0;--ink:#0a2a66;--line:#c6d9f5;--tile:#e7f0ff}
@@ -86,6 +87,7 @@ label>select option{color:#0a2a66}
 button,.btn{font:800 15px 'Plus Jakarta Sans',system-ui,sans-serif;color:#fff;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;background:linear-gradient(90deg,#0a3fb0,#0b57d0 50%,#1466e6);box-shadow:0 8px 18px #0b57d038;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:10px}
 button:active{transform:scale(.98)}
 button:disabled{opacity:.6}
+.xi{width:20px;height:20px;flex:none}
 .alt{background:#e7f0ff;color:#0b3d91;box-shadow:none}
 .del{background:#d32f2f;box-shadow:none}
 .bigbtn{position:relative;width:100%;height:56px;font-size:19px;font-weight:800;letter-spacing:.2px;border-radius:12px;box-shadow:0 12px 24px #0b57d04a;margin-top:24px}
@@ -384,8 +386,8 @@ const IC={
 const svg=(b,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
 const ikon=k=>svg(IC[k],'nav-ic');
 const GARANSI_KEYS=Object.keys(GARANSI);
-function popup(judul,pesan,tanya){return new Promise(ok=>{const o=document.createElement('div');o.className='ov';
- o.innerHTML=`<div class="pop" role="dialog"><img src="icon-192.png" alt=""><h3>${e(judul)}</h3><p>${e(pesan)}</p><div class="acts">${tanya?'<button class="alt">Gak jadi</button>':''}<button>${tanya?'Ya, hapus':'Sip, bro'}</button></div></div>`;
+function popup(judul,pesan,tanya,ya='Ya, hapus'){return new Promise(ok=>{const o=document.createElement('div');o.className='ov';
+ o.innerHTML=`<div class="pop" role="dialog"><img src="icon-192.png" alt=""><h3>${e(judul)}</h3><p>${e(pesan)}</p><div class="acts">${tanya?'<button class="alt">Gak jadi</button>':''}<button>${tanya?ya:'Sip, bro'}</button></div></div>`;
  document.body.append(o);o.querySelectorAll('button').forEach(b=>b.onclick=()=>{o.remove();ok(!b.classList.contains('alt'))})})}
 function hari(){return new Date().toLocaleDateString('sv')}
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -394,10 +396,18 @@ const no=s=>'AC-'+String(s.id).padStart(5,'0');
 function bagi(s){const laba=(+s.dibayar||0)-(+s.modal||0),alat=Math.max(0,laba)*(s.persen??10)/100;return{alat,untung:laba-alat}}
 const inp=(n,l,a='')=>`<label>${l}<input name="${n}" ${a}></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select name="${n}">${o.map(x=>`<option ${x==v?'selected':''}>${e(x)}</option>`).join('')}</select></label>`;
-const data=f=>Object.fromEntries(new FormData(f));
+const titik=v=>{const d=String(v??'').replace(/\D/g,'');return d?Number(d).toLocaleString('id-ID'):''};
+const angka=v=>Number(String(v??'').replace(/\D/g,''))||0;
+document.addEventListener('input',ev=>{const i=ev.target;if(!i.classList.contains('uang'))return;
+ const kanan=i.value.slice(i.selectionEnd).replace(/\D/g,'').length;i.value=titik(i.value);
+ let p=i.value.length,n=0;while(p>0&&n<kanan){if(/\d/.test(i.value[--p]))n++}i.setSelectionRange(p,p)});
+const data=f=>{const d=Object.fromEntries(new FormData(f));f.querySelectorAll('input.uang').forEach(i=>d[i.name]=angka(i.value));return d};
 async function run(q){const{data:d,error}=await q;if(error){popup('Waduh, gagal',error.message);throw error}return d}
+async function ambil(t){let semua=[],batas=0;
+ for(;;){const d=await run(db.from(t).select('*').order('id',{ascending:false}).range(semua.length,semua.length+999));
+  semua.push(...d);if(!d.length||(batas&&d.length<batas))return semua;batas=batas||d.length}}
 async function load(){
- [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(t=>run(db.from(t).select('*').order('id',{ascending:false}))));render()}
+ [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));render()}
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
  const isi={Diterima:`HP lu udah gue terima. Konfirmasi kerusakan: ${s.jenis} - ${s.keluhan}. Estimasi biaya: ${rp(s.estimasi)}. Bales SETUJU biar gue lanjut kerjain.`,Proses:`Update perbaikan: ${s.progres}.`,Berhasil:`HP lu udah beres. Total: ${rp(s.dibayar)}. Udah bisa lu ambil. ${GARANSI[s.jenis]}`,Return:`Sorry, HP lu gak bisa gue benerin${s.alasan?': '+s.alasan:''}. Ambil lagi ya. Biaya: ${rp(s.dibayar)}.`}[s.status];
@@ -417,14 +427,17 @@ function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · 
 function edit(id){
  const s=S.find(x=>x.id==id);
  $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
- <label>Sparepart dari daftar harga<select onchange="this.form.modal.value=this.value"><option value="${s.modal}">Pilih</option>${B.map(b=>`<option value="${b.harga}">${e(b.nama)} - ${rp(b.harga)} (${b.tanggal})</option>`).join('')}</select></label>
- ${inp('modal','Modal sparepart terpakai',`type="number" min="0" value="${s.modal}"`)}${inp('dibayar','Dibayar konsumen',`type="number" min="0" value="${s.dibayar}"`)}${inp('persen','Maintenance alat (%)',`type="number" min="0" max="100" value="${s.persen}"`)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan update</button></form>`}
-async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target),lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
+ <label>Cari sparepart<input placeholder="Ketik nama sparepart..." oninput="this.form.part.innerHTML=opsiPart(this.value)"></label>
+ <label>Sparepart dari daftar harga<select name="part" onchange="if(this.value)this.form.modal.value=titik(this.value)">${opsiPart('')}</select></label>
+ ${inp('modal','Modal sparepart terpakai',`class="uang" type="text" inputmode="numeric" value="${titik(s.modal)}"`)}${inp('dibayar','Dibayar konsumen',`class="uang" type="text" inputmode="numeric" value="${titik(s.dibayar)}"`)}${inp('persen','Maintenance alat (%)',`type="number" min="0" max="100" value="${s.persen}"`)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan update</button></form>`}
+function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
+ return '<option value="">Pilih</option>'+B.filter(b=>k.every(w=>b.nama.toLowerCase().includes(w))).slice(0,50).map(b=>`<option value="${Math.round(b.harga)}">${e(b.nama)} - ${rp(b.harga)}</option>`).join('')}
+async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target);delete d.part;const lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
  d.selesai=selesai?lama.selesai||hari():null;
  await run(db.from('servis').update(d).eq('id',id));await load();nota(id)}
 async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;ev.submitter.disabled=true;
- try{const r=await run(db.from(t).insert(d).select().single());await load();if(t=='servis')nota(r.id)}finally{ev.submitter.disabled=false}}
-async function hapus(t,id){if(await popup('Hapus data?','Yakin lu mau hapus data ini? Gak bisa dibalikin.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';load()}}
+ try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis')nota(r.id)}finally{ev.submitter.disabled=false}}
+async function hapus(t,id){if(await popup('Hapus data?','Yakin lu mau hapus data ini? Gak bisa dibalikin.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
 function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const k=['id','masuk','selesai','nama','merk','tipe','jenis','status','modal','dibayar','persen'];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[k,...S.map(s=>k.map(x=>s[x]))].map(r=>r.map(q).join()).join('\n')],{type:'text/csv'}));a.download='servis.csv';a.click()}
@@ -441,7 +454,7 @@ Terima:()=>`<form class="panel" onsubmit="tambah(event,'servis')">
   <div class="fld"><div class="ic">${svg(IC.clip)}</div><label>Jenis Kerusakan<select name="jenis" required><option value="" disabled selected>Pilih jenis kerusakan...</option>${GARANSI_KEYS.map(x=>`<option>${e(x)}</option>`).join('')}</select></label></div>
   <div class="fld"><div class="ic">${svg(IC.gear)}</div><label>Keterangan Kerusakan<input name="keluhan" required placeholder="Jelaskan kerusakan secara detail..."></label></div>
   <div class="fld"><div class="ic">${svg(IC.wrench)}</div><label>Kelengkapan (SIM, casing, dll.)<input name="kelengkapan" placeholder="Sebutkan kelengkapan yang dibawa..."></label></div>
-  <div class="fld"><div class="ic">${svg(IC.calc)}</div><label>Estimasi Biaya<span class="money"><b>Rp</b><input name="estimasi" type="number" min="0" inputmode="numeric"></span></label></div>
+  <div class="fld"><div class="ic">${svg(IC.calc)}</div><label>Estimasi Biaya<span class="money"><b>Rp</b><input name="estimasi" class="uang" type="text" inputmode="numeric"></span></label></div>
   <button class="bigbtn">${svg(IC.plane)}<span>Terima HP & Buat Tanda Terima</span>${svg(IC.chev,'chev')}</button>
  </div></form>`,
 Servis:()=>`<section class="panel"><div class="ph"><span class="phi">${svg(IC.chart)}</span><b>Ringkasan Data</b><i class="sl"></i></div>
@@ -452,11 +465,15 @@ Harga:()=>`<form class="panel" onsubmit="tambah(event,'pembelian')">
  <div class="pb">
   <div class="fld big">${halo('barcode')}<label>Nama barang + type HP<input name="nama" required placeholder="Contoh: Samsung Galaxy A15 5G"></label></div>
   <div class="fld big">${halo('tag')}<label>Toko<input name="toko" placeholder="Nama toko / asal pembelian"></label></div>
-  <div class="fld big">${halo('hand')}<label>Harga satuan<input name="harga" type="number" min="0" required placeholder="Masukkan harga dalam rupiah"></label></div>
+  <div class="fld big">${halo('hand')}<label>Harga satuan<input name="harga" class="uang" type="text" inputmode="numeric" required placeholder="Contoh: 123.000"></label></div>
   <div class="fld big">${halo('calc')}<label>Jumlah<input name="jumlah" type="number" min="1" value="1"></label></div>
   <button class="bigbtn xl">${svg(IC.cart)}<span>Simpan harga</span>${svg(IC.chev,'chev')}</button>
  </div></form>
- <section class="panel"><div class="srow"><div class="cirb">${svg(IC.list)}</div><div class="sbox"><label>Cari barang<span class="sin">${svg(IC.search)}<input name="c" value="${e(cari)}" placeholder="Cari barang..." oninput="cari=this.value;daftar()"></span></label></div></div></section>
+ <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.doc)}</span><b>Impor / Ekspor Excel</b></div>
+ <div class="pb"><label>Nama toko untuk data impor (kalau file tidak punya kolom Toko)<input id="tokoImpor" value="Librajaya"></label>
+ <div class="acts"><button type="button" onclick="$('#fileImpor').click()">${svg(IC.plus,'xi')}Impor Excel</button><button type="button" class="alt" onclick="ekspor()">${svg(IC.dl,'xi')}Ekspor Excel</button></div>
+ <input id="fileImpor" type="file" accept=".xlsx,.xls,.csv" hidden onchange="impor(this)"><p id="status" role="status"></p></div></section>
+ <section class="panel"><div class="srow"><div class="cirb">${svg(IC.list)}</div><div class="sbox"><label>Cari barang<span class="sin">${svg(IC.search)}<input name="c" value="${e(cari)}" placeholder="Cari barang..." oninput="cari=this.value;tampil=50;daftar()"></span></label></div></div></section>
  <div id="daftar"></div>`,
 Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(p=>p.tanggal.startsWith(bulan)),j=(a,f)=>a.reduce((t,v)=>t+ +f(v),0);
  const u=j(l,s=>bagi(s).untung),k=j(x,p=>p.nominal);
@@ -468,9 +485,70 @@ Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(
  <button class="btnlite" onclick="csv()">${svg(IC.dl)}<span>Ekspor CSV servis</span></button></div></section>
  <form class="panel" onsubmit="tambah(event,'pengeluaran')"><div class="ph"><span class="phi">${svg(IC.calc)}</span><b>Pengeluaran (belanja alat, listrik, dll.)</b></div>
  <div class="pb pbcol"><div class="fld lite"><span>${svg(IC.cart)}</span><input name="keterangan" required placeholder="Masukkan nama pengeluaran..." aria-label="Nama pengeluaran"></div>
- <div class="fld lite"><span>${svg(IC.bag)}</span><input name="nominal" type="number" min="0" required placeholder="Nominal (Rp)..." aria-label="Nominal"></div>
+ <div class="fld lite"><span>${svg(IC.bag)}</span><input name="nominal" class="uang" type="text" inputmode="numeric" required placeholder="Nominal (Rp)..." aria-label="Nominal"></div>
  <button class="bigbtn md">${svg(IC.plus)}<span>Catat pengeluaran</span></button></div></form>`+x.map(p=>`<div class="card row"><span>${p.tanggal} · ${e(p.keterangan)}<br><b>${rp(p.nominal)}</b></span><button class="del" onclick="hapus('pengeluaran',${p.id})">Hapus</button></div>`).join('')}};
-function daftar(){$('#daftar').innerHTML=B.filter(b=>b.nama.toLowerCase().includes(cari.toLowerCase())).map(b=>{const lama=B.find(o=>o.id<b.id&&o.nama.toLowerCase()==b.nama.toLowerCase());return `<div class="card row"><span><b>${e(b.nama)}</b><br>${e(b.toko)} · ${b.tanggal} · ${b.jumlah} pcs${lama?'<br>Sebelumnya '+rp(lama.harga):''}</span><span><b>${rp(b.harga)}</b><br><button class="del" onclick="hapus('pembelian',${b.id})">Hapus</button></span></div>`}).join('')}
+let tampil=50;
+function daftar(){const k=cari.trim().toLowerCase().split(/\s+/),l=B.filter(b=>k.every(w=>(b.nama+' '+(b.toko||'')).toLowerCase().includes(w)));
+ $('#daftar').innerHTML=`<h3>${l.length.toLocaleString('id-ID')} barang</h3>`+l.slice(0,tampil).map(b=>{const lama=B.find(o=>o.id<b.id&&o.nama.toLowerCase()==b.nama.toLowerCase());return `<div class="card"><div class="row"><span><b>${e(b.nama)}</b><br>${e(b.toko)} · ${b.tanggal} · ${b.jumlah} pcs${lama?'<br>Sebelumnya '+rp(lama.harga):''}</span><b>${rp(b.harga)}</b></div>
+ <div class="acts"><button onclick="editHarga(${b.id})">Edit harga</button><button class="del" onclick="hapus('pembelian',${b.id})">Hapus</button></div><div id="h${b.id}"></div></div>`}).join('')+(l.length>tampil?'<button class="alt" onclick="tampil+=50;daftar()">Tampilkan lagi</button>':'')}
+function editHarga(id){const b=B.find(x=>x.id==id);
+ $('#h'+id).innerHTML=`<form onsubmit="simpanHarga(event,${id})"><label>Harga baru<input name="harga" class="uang" type="text" inputmode="numeric" required value="${titik(Math.round(b.harga))}"></label><div class="acts"><button>Simpan</button><button type="button" class="alt" onclick="daftar()">Batal</button></div></form>`;
+ $('#h'+id+' input').focus()}
+async function ubahHarga(id,harga){const d=await run(db.from('pembelian').update({harga}).eq('id',id).select());
+ if(!d.length){popup('Harga belum tersimpan','Supabase menolak perubahan. Jalankan file izin-edit-harga.sql di SQL Editor Supabase, lalu coba lagi.');throw Error('update ditolak')}
+ B.find(x=>x.id==id).harga=harga}
+async function simpanHarga(ev,id){ev.preventDefault();await ubahHarga(id,data(ev.target).harga);daftar()}
+const kunci=(n,t)=>(String(n).trim()+'|'+String(t||'').trim()).toLowerCase();
+const terbaru=()=>{const m=new Map();B.forEach(b=>{const k=kunci(b.nama,b.toko);if(!m.has(k))m.set(k,b)});return m};
+/* Harga singkat dari daftar toko: 75,5 atau 775 berarti ribuan */
+function bacaHarga(v,singkat){
+ if(typeof v=='number')return v>0?Math.round(v<1000&&(singkat||!Number.isInteger(v))?v*1000:v):null;
+ if(typeof v!='string')return null;
+ const t=v.trim().replace(/^rp\.?\s*/i,'');
+ return /^(\d+|\d{1,3}([.,]\d{3})+)$/.test(t)?angka(t)||null:null}
+function bacaExcel(wb,tokoBawaan){const hasil=new Map(),lewati=[];
+ for(const nm of wb.SheetNames){
+  const r=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});
+  const h=r.findIndex(x=>x.some(c=>/^nama/i.test(String(c).trim()))&&x.some(c=>/^harga/i.test(String(c).trim())));
+  if(h<0)continue;
+  const kol=re=>r[h].findIndex(c=>re.test(String(c).trim()));
+  const iN=kol(/^nama/i),iH=kol(/^harga/i),iT=kol(/^toko/i),iJ=kol(/^(jumlah|qty)/i);
+  r.slice(h+1).forEach((x,i)=>{const nama=String(x[iN]??'').trim(),v=x[iH];
+   if(v===''||v==null)return;
+   const harga=bacaHarga(v,iT<0);
+   if(!nama||!harga)return lewati.push(`${nm} baris ${XLSX.utils.decode_range(wb.Sheets[nm]['!ref']).s.r+h+i+2}`);
+   const toko=String(iT<0?tokoBawaan:x[iT]).trim();
+   hasil.set(kunci(nama,toko),{nama,toko,harga,jumlah:iJ<0?1:parseInt(x[iJ])||1})})}
+ return{rows:[...hasil.values()],lewati}}
+let sibuk=false;
+async function impor(input){const f=input.files[0];input.value='';if(!f||sibuk)return;
+ const status=t=>{const s=$('#status');if(s)s.textContent=t};
+ sibuk=true;
+ try{
+  status('Membaca file...');
+  const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});
+  const{rows,lewati}=bacaExcel(wb,$('#tokoImpor').value.trim());
+  if(!rows.length)return popup('Tidak ada data','File harus punya judul kolom "Nama Produk" dan "Harga".');
+  status('Mengecek data yang sudah ada...');
+  B=await ambil('pembelian');
+  const ada=terbaru(),baru=[],ubah=[];
+  rows.forEach(r=>{const o=ada.get(kunci(r.nama,r.toko));if(!o)baru.push(r);else if(+o.harga!==r.harga)ubah.push([o.id,r.harga])});
+  const info=`${baru.length} barang baru, ${ubah.length} harga berubah, ${rows.length-baru.length-ubah.length} sama.`+(lewati.length?` ${lewati.length} baris dilewati karena tidak valid: ${lewati.slice(0,6).join(', ')}.`:'');
+  if(!baru.length&&!ubah.length)return popup('Sudah terbaru',info);
+  if(!await popup('Impor data?',info,true,'Ya, impor'))return;
+  /* ubah dulu: kalau izin edit belum ada, berhenti sebelum menambah data */
+  for(let i=0;i<ubah.length;i+=10){status(`Mengubah harga ${i} / ${ubah.length}...`);await Promise.all(ubah.slice(i,i+10).map(([id,h])=>ubahHarga(id,h)))}
+  for(let i=0;i<baru.length;i+=500){status(`Menyimpan ${i} / ${baru.length}...`);B.unshift(...await run(db.from('pembelian').insert(baru.slice(i,i+500)).select()))}
+  B.sort((a,b)=>b.id-a.id);
+  popup('Impor selesai',info)
+ }catch(err){console.error(err);if(!document.querySelector('.ov'))popup('Impor gagal',err.message)}
+ finally{sibuk=false;status('');if(tab=='Harga'&&$('#daftar'))daftar()}}
+function ekspor(){
+ if(!B.length)return popup('Belum ada data','Belum ada harga untuk diekspor.');
+ const l=[...terbaru().values()].sort((a,b)=>a.nama.localeCompare(b.nama));
+ const ws=XLSX.utils.aoa_to_sheet([['Nama Produk','Harga','Toko','Jumlah','Tanggal'],...l.map(b=>[b.nama,Math.round(b.harga),b.toko||'',b.jumlah,b.tanggal])]);
+ l.forEach((_,i)=>ws['B'+(i+2)].z='#,##0');ws['!cols']=[{wch:80},{wch:14},{wch:18},{wch:8},{wch:12}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Harga');XLSX.writeFile(wb,`harga-azzam-cell-${hari()}.xlsx`)}
 function footer(k){const f=$('#ftr');
  if(!k){f.hidden=true;f.innerHTML='';f.className='';return}
  const x=FT[k];f.hidden=false;
