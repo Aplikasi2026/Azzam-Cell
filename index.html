@@ -443,7 +443,8 @@ async function ambil(t){let semua=[],batas=0;
  for(;;){const d=await run(db.from(t).select('*').order('id',{ascending:false}).range(semua.length,semua.length+999));
   semua.push(...d);if(!d.length||(batas&&d.length<batas))return semua;batas=batas||d.length}}
 async function load(){
- [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));render()}
+ [S,B,P]=await Promise.all(['servis','pembelian','pengeluaran'].map(ambil));await muatKlaim();render()}
+async function muatKlaim(){const{data:d,error}=await db.from('klaim').select('*').order('id',{ascending:false});KL=error?[]:d}
 const LINK_CEK='https://aplikasi2026.github.io/Azzam-Cell/konsultasi.html';
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
@@ -473,16 +474,19 @@ function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · 
 function edit(id){
  const s=S.find(x=>x.id==id);
  $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
+ <input type="hidden" name="partNama"><input type="hidden" name="partToko">
  <label>Cari sparepart<input placeholder="Ketik nama sparepart..." oninput="this.form.part.innerHTML=opsiPart(this.value)"></label>
  <label>Sparepart dari daftar harga<select name="part" data-jenis="${e(s.jenis)}" onchange="isiHarga(this)">${opsiPart('')}</select></label>
  ${inp('modal','Modal sparepart terpakai',`class="uang" type="text" inputmode="numeric" value="${titik(s.modal)}"`)}${inp('dibayar','Dibayar konsumen',`class="uang" type="text" inputmode="numeric" value="${titik(s.dibayar)}"`)}${inp('persen','Maintenance alat (%)',`type="number" min="0" max="100" value="${s.persen}"`)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan update</button></form>`}
 /* ATURAN HARGA: untung = UP% dari modal, tetapi tidak kurang dari jasa minimum per jenis kerusakan */
 const UP=70,JASA_MIN={'LCD / Layar':50000,'Baterai':30000,'Konektor cas':35000,'Software':30000,'Mati total':75000,'Kena air':50000,'Lainnya':25000};
 const hargaJual=(modal,jenis)=>Math.max(Math.round(modal*(100+UP)/100),modal+(JASA_MIN[jenis]??JASA_MIN['Lainnya']));
-function isiHarga(el){if(!el.value)return;const h=+el.value;el.form.modal.value=titik(h);el.form.dibayar.value=titik(hargaJual(h,el.dataset.jenis))}
+function isiHarga(el){if(!el.value)return;const h=+el.value;el.form.modal.value=titik(h);el.form.dibayar.value=titik(hargaJual(h,el.dataset.jenis));
+ const o=el.selectedOptions[0];el.form.partNama.value=o.dataset.nama;el.form.partToko.value=o.dataset.toko}
 function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
- return '<option value="">Pilih</option>'+B.filter(b=>k.every(w=>b.nama.toLowerCase().includes(w))).slice(0,50).map(b=>`<option value="${Math.round(b.harga)}">${e(b.nama)} - ${rp(b.harga)}</option>`).join('')}
-async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target);delete d.part;const lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
+ return '<option value="">Pilih</option>'+B.filter(b=>k.every(w=>b.nama.toLowerCase().includes(w))).slice(0,50).map(b=>`<option value="${Math.round(b.harga)}" data-nama="${e(b.nama)}" data-toko="${e(b.toko||'')}">${e(b.nama)} - ${rp(b.harga)}</option>`).join('')}
+async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target),lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
+ if(d.partNama&&'part_nama' in lama){d.part_nama=d.partNama;d.part_toko=d.partToko}delete d.part;delete d.partNama;delete d.partToko;
  d.selesai=selesai?lama.selesai||hari():null;
  await run(db.from('servis').update(d).eq('id',id));await load();nota(id)}
 async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
@@ -497,7 +501,8 @@ Terima:()=>`<form class="panel" onsubmit="tambah(event,'servis')">
  <div class="ph"><span class="phi">${svg(IC.user)}</span><b>Form Konsumen</b><i class="sl"></i></div>
  <div class="pb">
   <div class="fld"><div class="ic">${svg(IC.user)}</div><label>Nama Konsumen<input name="nama" required placeholder="Masukkan nama lengkap..."></label></div>
-  <div class="fld"><div class="ic wa">${svg(IC.wa)}</div><label>Nomor WhatsApp<input name="wa" required inputmode="tel" placeholder="Contoh: 081234567890..."></label></div>
+  <div class="fld"><div class="ic wa">${svg(IC.wa)}</div><label>Nomor WhatsApp<input name="wa" required inputmode="tel" placeholder="Contoh: 081234567890..." oninput="riwayat(this)"></label></div>
+  <div id="riwayat" aria-live="polite"></div>
   <div class="fld"><div class="ic">${svg(IC.card)}</div><label>Merk HP<input name="merk" required list="merk" placeholder="Contoh: Samsung, Xiaomi..."></label></div>
   <label>Foto kondisi HP (depan, belakang, lecet/retak)<input id="fotoTerima" type="file" accept="image/*" multiple></label>
   <datalist id="merk">${['Samsung','Xiaomi','Oppo','Vivo','Realme','Infinix','iPhone'].map(m=>`<option>${m}`).join('')}</datalist>
@@ -609,7 +614,7 @@ function infoCadangan(){let t=0;try{t=+localStorage.getItem(KUNCI_CADANGAN)||0}c
  const h=Math.floor((Date.now()-t)/864e5);
  return `Cadangan terakhir: ${new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}.`+(h>=7?' Sudah lebih dari seminggu, waktunya cadangkan lagi.':'')}
 function cadangkan(){const wb=XLSX.utils.book_new();
- for(const[nama,data]of[['Servis',S],['Pembelian',B],['Pengeluaran',P]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),nama);
+ for(const[nama,data]of[['Servis',S],['Pembelian',B],['Pengeluaran',P],['Klaim',KL]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),nama);
  XLSX.writeFile(wb,`cadangan-azzam-cell-${hari()}.xlsx`);
  try{localStorage.setItem(KUNCI_CADANGAN,Date.now())}catch(_){}render()}
 function enamBulan(){const[y,m]=bulan.split('-').map(Number);
@@ -620,7 +625,18 @@ function laporan(){if(!bulan)return '';const bl=enamBulan();
  const j=Object.entries(n).sort((a,b)=>b[1]-a[1]),top=j.length?j[0][1]:1;
  const baris=(label,nilai,persen,warna)=>`<div style="margin-bottom:10px"><div class="row" style="padding:0"><span>${label}</span><b>${nilai}</b></div><div style="background:var(--tile);border-radius:6px;height:12px"><div style="width:${persen}%;height:12px;border-radius:6px;background:${warna}"></div></div></div>`;
  return `<section class="panel"><div class="ph sm"><span class="phi">${svg(IC.chart)}</span><b>Keuntungan 6 bulan</b></div><div class="pb">${bl.map((b,i)=>baris(b.nama,rp(u[i]),Math.abs(u[i])/maks*100,u[i]<0?'#d93025':'var(--blue)')).join('')}</div></section>
- <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.wrench)}</span><b>Kerusakan terbanyak</b></div><div class="pb">${j.length?j.map(([k,v])=>baris(e(k),v+' HP',v/top*100,'var(--blue)')).join(''):'Belum ada servis masuk dalam 6 bulan ini.'}</div></section>`}
+ <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.wrench)}</span><b>Kerusakan terbanyak</b></div><div class="pb">${j.length?j.map(([k,v])=>baris(e(k),v+' HP',v/top*100,'var(--blue)')).join(''):'Belum ada servis masuk dalam 6 bulan ini.'}</div></section>${laporanKlaim()}`}
+function laporanKlaim(){
+ const daftar=(kolom,judul)=>{const n={};KL.forEach(k=>{const v=k[kolom]||'Belum dicatat';n[v]=(n[v]||0)+1});
+  return `<b>${judul}</b>`+Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([v,j])=>`<div class="row"><span>${e(v)}</span><b>${j}x</b></div>`).join('')};
+ return `<section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span><b>Klaim garansi (${KL.length})</b></div><div class="pb">${KL.length?daftar('part_toko','Per toko pemasok')+daftar('part_nama','Per sparepart'):'Belum ada klaim tercatat.'}</div></section>`}
+const nomor=v=>String(v||'').replace(/\D/g,'').replace(/^(62|0)/,'');
+function isiOtomatis(f,nama,v){const i=f.elements[nama];if(!i.value||i.value===i.dataset.auto){i.value=v;i.dataset.auto=v}}
+function riwayat(el){const n=nomor(el.value),l=n.length>=8?S.filter(s=>nomor(s.wa)===n):[],s=l[0],f=el.form;
+ ['nama','merk','tipe'].forEach(k=>isiOtomatis(f,k,s?s[k]||'':''));
+ const hp=[...new Map(l.map(x=>[(x.merk+'|'+x.tipe).toLowerCase(),x])).values()];
+ $('#riwayat').innerHTML=s?`<div class="card"><b>Pelanggan lama: ${e(s.nama)} (${l.length}x servis)</b>${l.slice(0,5).map(x=>`<div>${x.masuk} · ${e(x.merk)} ${e(x.tipe)} · ${e(x.jenis)} · ${e(x.status)}</div>`).join('')}<div class="acts">${hp.map(x=>`<button type="button" class="alt" data-m="${e(x.merk)}" data-t="${e(x.tipe)}" onclick="pakaiHp(this)">${e(x.merk)} ${e(x.tipe)}</button>`).join('')}</div></div>`:''}
+function pakaiHp(b){const f=b.closest('form');[['merk',b.dataset.m],['tipe',b.dataset.t]].forEach(([k,v])=>{const i=f.elements[k];i.value=v;i.dataset.auto=v})}
 function footer(k){const f=$('#ftr');
  if(!k){f.hidden=true;f.innerHTML='';f.className='';return}
  const x=FT[k];f.hidden=false;
@@ -630,7 +646,7 @@ function footer(k){const f=$('#ftr');
   :`<span class="ft-t plain">${x.t}<i>|</i>${x.s}</span>`}
 /* cari, garansi, pengingat ambil, foto */
 const HARI_GARANSI={'LCD / Layar':7,'Baterai':30,'Konektor cas':14,'Software':3,'Mati total':7,'Lainnya':7};
-let cariS='',K=[];
+let cariS='',K=[],KL=[];
 const lewat=d=>Math.round((Date.parse(hari())-Date.parse(String(d).slice(0,10)))/864e5);
 const belumAmbil=()=>S.filter(s=>['Berhasil','Return'].includes(s.status)&&!s.diambil&&s.selesai&&lewat(s.selesai)>3);
 function cocok(s,q){q=q.trim().toLowerCase();if(!q)return true;
@@ -648,9 +664,9 @@ async function garansi(id){const s=S.find(x=>x.id==id),lama=HARI_GARANSI[s.jenis
  let h;if(s.status!='Berhasil'||!mulai)h='Belum ada garansi: servis belum berhasil.';else if(!lama)h='Jenis servis ini tanpa garansi.';
  else{const sisa=lama-lewat(mulai);h=sisa>=0?`MASIH BERLAKU (sisa ${sisa} hari)`:`SUDAH HABIS (${-sisa} hari lalu)`}
  K=await run(db.from('klaim').select('*').eq('servis_id',id).order('id',{ascending:false}));
- $('#garansiBox').innerHTML=`<div class="card"><b>${h}</b><div>${e(GARANSI[s.jenis]||'')}</div>${K.map(k=>`<div>${k.tanggal}: ${e(k.catatan)}</div>`).join('')}
- <form onsubmit="simpanKlaim(event,${id})"><label>Catatan klaim<input name="catatan" required></label><button>Simpan klaim</button></form></div>`}
-async function simpanKlaim(ev,id){ev.preventDefault();await run(db.from('klaim').insert({servis_id:id,tanggal:hari(),catatan:data(ev.target).catatan}));await garansi(id)}
+ $('#garansiBox').innerHTML=`<div class="card"><b>${h}</b><div>${e(GARANSI[s.jenis]||'')}</div>${K.map(k=>`<div>${k.tanggal}: ${e(k.catatan)}${k.part_nama?' · '+e(k.part_nama):''}${k.part_toko?' ('+e(k.part_toko)+')':''}</div>`).join('')}
+ <form onsubmit="simpanKlaim(event,${id})"><label>Catatan klaim<input name="catatan" required></label>${'part_nama' in s?`<label>Part yang bermasalah<input name="part_nama" value="${e(s.part_nama)}"></label><label>Toko pemasok<input name="part_toko" value="${e(s.part_toko)}"></label>`:''}<button>Simpan klaim</button></form></div>`}
+async function simpanKlaim(ev,id){ev.preventDefault();await run(db.from('klaim').insert({servis_id:id,tanggal:hari(),...data(ev.target)}));await muatKlaim();await garansi(id)}
 /* foto disimpan di bucket privat 'foto', satu folder per servis */
 function kecilkan(file){return new Promise((ok,gagal)=>{const i=new Image(),u=URL.createObjectURL(file);
  i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;
