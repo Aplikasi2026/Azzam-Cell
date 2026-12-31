@@ -649,12 +649,16 @@ Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(
  /* saldo maintenance: akumulasi semua bulan sampai bulan yang dipilih */
  const saldo=j(S.filter(s=>s.selesai&&s.selesai.slice(0,7)<=bulan),s=>bagi(s).alat)-j(P.filter(p=>dariAlat(p)&&p.tanggal.slice(0,7)<=bulan),p=>p.nominal);
  const baris=[['Uang diterima',j(l,s=>s.dibayar),'trophy'],['Modal sparepart',j(l,s=>s.modal),'gear'],['Maintenance alat',j(l,s=>bagi(s).alat),'wrench'],['Keuntungan',u,'trend'],['Pengeluaran lain',k,'group'],['Sisa bersih',u-k,'calc'],['Saldo maintenance',saldo,'wrench']];
+ /* total seluruh waktu: semua servis selesai & semua pengeluaran, tanpa filter bulan */
+ const sf=S.filter(s=>s.selesai),pl=P.filter(p=>!dariAlat(p)),pa=P.filter(p=>dariAlat(p));
+ const tAlat=j(sf,s=>bagi(s).alat),tUntung=j(sf,s=>bagi(s).untung),tLain=j(pl,p=>p.nominal),tSaldo=tAlat-j(pa,p=>p.nominal);
+ const total=[['Uang diterima',j(sf,s=>s.dibayar),'trophy'],['Modal sparepart',j(sf,s=>s.modal),'gear'],['Maintenance alat',tAlat,'wrench'],['Keuntungan',tUntung,'trend'],['Pengeluaran lain',tLain,'group'],['Sisa bersih',tUntung-tLain,'calc'],['Saldo maintenance',tSaldo,'wrench']];
  return `<section class="panel"><div class="ph sm"><span class="phi">${svg(IC.cal)}</span><b>Bulan</b></div>
  <div class="pb pbsm"><div class="fld lite"><span>${svg(IC.cal)}</span><label><input type="month" lang="en-US" aria-label="Bulan" value="${bulan}" onchange="bulan=this.value;render()"></label></div></div></section>
  <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span></div>
  <div class="sumwrap">${baris.map(([a,b,ik])=>`<div class="sumrow"><span>${svg(IC[ik])}</span><span class="lbl">${a}</span><span class="val">${rp(b)}</span></div>`).join('')}
  <button class="btnlite" onclick="csv()">${svg(IC.dl)}<span>Ekspor CSV servis</span></button>
- <button class="btnlite" onclick="cadangkan()">${svg(IC.dl)}<span>Cadangkan semua data</span></button><p>${infoCadangan()}</p></div></section>${kas()}${laporan()}
+ <button class="btnlite" onclick="cadangkan()">${svg(IC.dl)}<span>Cadangkan semua data</span></button><p>${infoCadangan()}</p></div></section><section class="panel"><div class="ph sm"><span class="phi">${svg(IC.trend)}</span><b>Total seluruh waktu</b></div><div class="sumwrap">${total.map(([a,b,ik])=>`<div class="sumrow"><span>${svg(IC[ik])}</span><span class="lbl">${a}</span><span class="val">${rp(b)}</span></div>`).join('')}</div></section>${kas()}${laporan()}
  <form class="panel" onsubmit="tambah(event,'pengeluaran')"><div class="ph"><span class="phi">${svg(IC.calc)}</span><b>Pengeluaran (belanja alat, listrik, dll.)</b></div>
  <div class="pb pbcol"><div class="fld lite"><span>${svg(IC.cart)}</span><input name="keterangan" required placeholder="Masukkan nama pengeluaran..." aria-label="Nama pengeluaran"></div>
  <div class="fld lite"><span>${svg(IC.wrench)}</span><select name="sumber" aria-label="Sumber dana"><option value="lain">Dari keuntungan</option><option value="maintenance">Dari saldo maintenance</option></select></div>
