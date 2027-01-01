@@ -625,7 +625,7 @@ async function daftarTanya(){const box=$('#tanyaBox');if(!box)return;
  box.innerHTML=[...g].map(([sesi,l])=>{const k=l.find(r=>r.wa),hp=k?k.wa.replace(/\D/g,'').replace(/^0/,'62'):'',
   t=k?`Halo Kak ${k.nama}, kami dari Azzam Cell Harjamukti. Mengenai pertanyaan Kakak: "${l.map(r=>r.pesan).join('; ')}". Boleh kami tahu tipe HP dan kerusakannya lebih lengkap?`:'';
   return `<div class="card"><b>${k?e(k.nama)+' · '+e(k.wa):'Pengunjung (tanpa nomor WA)'}</b>${l.map(r=>`<div>${new Date(r.waktu).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}: ${e(r.pesan)}</div>`).join('')}<div class="acts">${k?`<a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Follow up via WhatsApp</a>`:''}<button class="alt" onclick="hapusTanya('${e(sesi)}')">Selesai / hapus</button></div></div>`}).join('')||'<p>Belum ada pertanyaan.</p>'}
-async function hapusTanya(sesi){if(!confirm('Hapus pertanyaan ini?'))return;
+async function hapusTanya(sesi){if(!await popup('Hapus pertanyaan?','Pertanyaan ini akan dihapus dari daftar.',true))return;
  const{error}=await db.from('konsultasi').delete().eq('sesi',sesi);if(error)return popup('Gagal',error.message);daftarTanya()}
 setInterval(()=>{if(tab=='Ulasan')daftarTanya()},30000);
 async function daftarUlasan(){const box=$('#ulasanBox');if(!box)return;
@@ -639,7 +639,7 @@ async function daftarUlasan(){const box=$('#ulasanBox');if(!box)return;
   `<div>${s?`${no(s)} · ${e(s.nama)} · ${e(s.wa)} · ${e(s.merk)} ${e(s.tipe)}`:'Nota tidak ditemukan'}</div>`+
   (u.komentar?`<div>“${e(u.komentar)}”</div>`:'<div style="color:#6b7790">(tanpa komentar)</div>')+`</div>`+
   `<button class="alt" onclick="hapusUlasan(${u.id})">Hapus</button></div>`}).join('')}
-async function hapusUlasan(id){if(!confirm('Hapus ulasan ini?'))return;
+async function hapusUlasan(id){if(!await popup('Hapus ulasan?','Ulasan ini akan dihapus dan tidak bisa dikembalikan.',true))return;
  const{error}=await db.from('ulasan').delete().eq('id',id);if(error)return popup('Gagal',error.message);daftarUlasan()}
 function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
