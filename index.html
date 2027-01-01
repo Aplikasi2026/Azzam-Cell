@@ -384,6 +384,21 @@ nav button{padding:8px 2px;gap:4px;border-radius:13px}nav button svg{width:21px;
 .muat p{position:absolute;left:0;right:0;top:calc(50% + min(26vw,113px) + 16px);margin:0;text-align:center;font-weight:800;font-size:18px;color:#0b2a6f;letter-spacing:.08em}
 .muat b{animation:titik 1.2s infinite}.muat b:nth-child(2){animation-delay:.2s}.muat b:nth-child(3){animation-delay:.4s}
 @keyframes titik{0%,100%{opacity:.2}50%{opacity:1}}
+#hd,body.auth #hd{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:none}
+#hd img,body.auth #hd img{margin:0!important;max-width:47%;min-width:0;object-fit:contain}
+#jam{margin-left:auto;margin-right:-6px;display:flex;flex-direction:column;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+#jam .kotak{position:relative;width:106px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(135deg,#06246a,#0b57d0);box-shadow:0 6px 16px #0b57d04d}
+#jam svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#jam rect{x:3px;y:3px;width:calc(100% - 6px);height:calc(100% - 6px);rx:10px;fill:none;stroke-width:3px}
+#jam .jalur{stroke:#ffffff26}
+#jam .detik{stroke:#ffd21f;stroke-width:5px;stroke-linecap:round;stroke-dasharray:7 53;animation:keliling 60s linear infinite,warna 1s steps(1) infinite}
+#jam b{position:relative;color:#fff;font:800 17px/1 ui-monospace,"Roboto Mono",monospace;letter-spacing:1px}
+#jam i{font-style:normal;color:#ffd21f;animation:kelip 1s steps(1) infinite}
+#jam small{font-size:10px;margin-left:4px;color:#ffd21f}
+#jam span{font-size:9.5px;font-weight:700;color:#06246a;text-align:center;max-width:130px}
+@keyframes keliling{to{stroke-dashoffset:-60}}
+@keyframes warna{0%{stroke:#ffd21f}50%{stroke:#4fc3ff}}
+@keyframes kelip{50%{opacity:.25}}
 </style><style>
 /* cahaya biru berkedip di belakang logo */
 @keyframes kedip{0%,100%{filter:drop-shadow(0 0 3px #1d8ff2)}50%{filter:drop-shadow(0 0 8px #00a2ff) drop-shadow(0 0 20px #00a2ff)}}
@@ -414,7 +429,7 @@ body.auth .bgw{height:200px}
 </head><body>
 <div class="bgw" aria-hidden="true"><svg viewBox="0 0 1311 300" preserveAspectRatio="none"><path d="M0,120 C300,40 600,160 900,90 S1200,40 1311,80 L1311,300 L0,300Z" fill="#8cc3ff" opacity=".35"/><path d="M0,160 C350,90 700,200 1000,140 S1250,110 1311,140 L1311,300 L0,300Z" fill="#2d7ff0" opacity=".6"/><path d="M0,210 C300,160 650,240 950,200 S1250,170 1311,190 L1311,300 L0,300Z" fill="#0b57d0"/><path d="M0,250 C400,210 800,280 1311,240 L1311,300 L0,300Z" fill="#0a2a6e"/></svg></div>
 <div class="dotl" aria-hidden="true"></div><div class="dotr" aria-hidden="true"></div>
-<header id="hd"><img src="logo.png" alt="Azzam Cell Harjamukti - Solusi Digital, Lebih Dekat dengan Anda" width="900" height="600"></header>
+<header id="hd"><img src="logo.png" alt="Azzam Cell Harjamukti - Solusi Digital, Lebih Dekat dengan Anda" width="900" height="600"><div id="jam" role="timer" aria-label="Jam dan tanggal"><div class="kotak"><svg aria-hidden="true"><rect class="jalur" pathLength="60"/><rect class="detik" pathLength="60"/></svg><b></b></div><span></span></div></header>
 <nav id="nav" class="noprint"></nav><main id="app"></main><div id="notaBox"></div>
 <footer id="ftr" hidden></footer>
 <script>
@@ -651,22 +666,24 @@ function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','l
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
  return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
 function nota(id){
- const s=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(s.status),total=+(selesai?s.dibayar:s.estimasi)||0;
+ const s=S.find(x=>x.id==id),G=satuNota(s),beres=x=>['Berhasil','Return'].includes(x.status),selesai=G.every(beres),
+  biaya=x=>+(beres(x)?x.dibayar:x.estimasi)||0,total=G.reduce((a,x)=>a+biaya(x),0),bayarG=G.reduce((a,x)=>a+dibayarkan(x.id),0),
+  ttdK=G.map(x=>x.ttd_konsumen).find(Boolean),hp=[...new Set(G.map(x=>x.merk+' '+x.tipe))];
  const tgl=d=>d?new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'-';
  $('#notaBox').innerHTML=`<div id="nota">
  <div class="kop"><div><img class="lg" src="logo.png" alt="Azzam Cell Harjamukti"><div class="toko">Azzam Cell Harjamukti</div></div>
- <div class="judul"><h2>${selesai?'Kwitansi':'Tanda Terima'}</h2><div>No. <b>${no(s)}</b></div><div>Tanggal masuk: ${tgl(s.masuk)}</div>${selesai?`<div>Tanggal selesai: ${tgl(s.selesai)}</div>`:''}</div></div>
+ <div class="judul"><h2>${selesai?'Kwitansi':'Tanda Terima'}</h2><div>No. <b>${G.map(no).join(', ')}</b></div><div>Tanggal masuk: ${tgl(s.masuk)}</div>${selesai?`<div>Tanggal selesai: ${tgl(s.selesai)}</div>`:''}</div></div>
  <div class="pihak"><div><small>Konsumen</small><b>${e(s.nama)}</b>WhatsApp: ${e(s.wa)}</div>
- <div><small>Perangkat</small><b>${e(s.merk)} ${e(s.tipe)}</b>Kelengkapan: ${e(s.kelengkapan||'-')}<br>Status: ${s.status=='Return'?'Tidak bisa diperbaiki':e(s.status)}</div></div>
+ <div><small>Perangkat</small><b>${e(hp.join(', '))}</b>Kelengkapan: ${e(s.kelengkapan||'-')}<br>Status: ${e([...new Set(G.map(x=>x.status=='Return'?'Tidak bisa diperbaiki':x.status))].join(', '))}</div></div>
  <table><thead><tr><th>Uraian</th><th class="num">${selesai?'Jumlah':'Estimasi'}</th></tr></thead>
- <tbody><tr><td><b>${e(s.jenis)}</b><small>${e(s.keluhan)}</small></td><td class="num">${rp(total)}</td></tr></tbody>
- <tfoot><tr><td>${selesai?'Total biaya':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr><tr><td>Sudah dibayar</td><td class="num">${rp(dibayarkan(s.id))}</td></tr><tr><td>Sisa</td><td class="num">${rp(Math.max(0,total-dibayarkan(s.id)))}</td></tr></tfoot></table>
+ <tbody>${G.map(x=>`<tr><td><b>${G.length>1?e(x.merk+' '+x.tipe)+' - ':''}${e(x.jenis)}</b><small>${e(x.keluhan)}</small></td><td class="num">${rp(biaya(x))}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><td>${selesai?'Total biaya':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr><tr><td>Sudah dibayar</td><td class="num">${rp(bayarG)}</td></tr><tr><td>Sisa</td><td class="num">${rp(Math.max(0,total-bayarG))}</td></tr></tfoot></table>
  <p class="bilang">Terbilang: ${terbilang(total)}</p>
- <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?teksGaransi(s):'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
- <div class="ttd" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px"><div style="text-align:center"><small>Konsumen</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${s.ttd_konsumen?`<img alt="" src="${s.ttd_konsumen}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>${e(s.nama)}</b></div></div><div style="text-align:center"><small>Teknisi</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${INFO.ttd_admin?`<img alt="" src="${INFO.ttd_admin}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>Azzam Cell</b></div></div></div>
+ <p class="ket">${selesai?G.map(x=>(G.length>1?'<b>'+e(x.merk+' '+x.tipe+' - '+x.jenis)+':</b> ':'')+(x.status=='Return'?'HP dikembalikan kepada konsumen. '+e(x.alasan):teksGaransi(x))).join('<br>'):'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
+ <div class="ttd" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px"><div style="text-align:center"><small>Konsumen</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${ttdK?`<img alt="" src="${ttdK}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>${e(s.nama)}</b></div></div><div style="text-align:center"><small>Teknisi</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${INFO.ttd_admin?`<img alt="" src="${INFO.ttd_admin}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>Azzam Cell</b></div></div></div>
  <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div><div id="ttdKonsumen" class="noprint"></div></div>`;
  $('#nota').scrollIntoView();
- if(selesai&&!s.ttd_konsumen)padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',async url=>{const{error}=await db.from('servis').update({ttd_konsumen:url}).eq('id',s.id);if(error)return popup('Gagal',error.message);s.ttd_konsumen=url;nota(s.id);popup('Tersimpan','Tanda tangan konsumen sudah disimpan.')})}
+ if(selesai&&!ttdK)padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',async url=>{const{error}=await db.from('servis').update({ttd_konsumen:url}).eq('id',s.id);if(error)return popup('Gagal',error.message);s.ttd_konsumen=url;nota(s.id);popup('Tersimpan','Tanda tangan konsumen sudah disimpan.')})}
 function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>${TEKNISI?`<div>Keluhan: ${e(s.keluhan)}</div>
  <div class="acts"><button onclick="edit(${s.id})">Ubah status</button><button class="alt" onclick="lihatFoto(${s.id})">Foto</button></div>`:`<div><b>${statusBayar(s)}</b></div>
  <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="bayar(${s.id})">Pembayaran</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div>`}<div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
@@ -696,8 +713,15 @@ async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target),l
  d.selesai=selesai?lama.selesai||hari():null;
  if(d.status=='Berhasil')d.progres='Uji coba fungsi';
  await run(db.from('servis').update(d).eq('id',id));await load();if(!TEKNISI)nota(id)}
+/* beberapa kerusakan atau beberapa HP dalam satu kali terima */
+function tambahItem(f){const v=n=>e(f.elements[n].value),d=document.createElement('div');d.className='card item';
+ d.innerHTML=`<b>Kerusakan / HP tambahan</b><label>Merk HP<input data-x="merk" list="merk" required value="${v('merk')}"></label><label>Tipe HP<input data-x="tipe" required value="${v('tipe')}"></label><label>Jenis kerusakan<select data-x="jenis" required>${f.elements.jenis.innerHTML}</select></label><label>Keluhan<input data-x="keluhan" required></label><label>Estimasi biaya<input data-x="estimasi" inputmode="numeric" placeholder="0"></label><button type="button" class="del" onclick="this.parentNode.remove()">Batalkan tambahan</button>`;
+ d.querySelector('select').value='';f.querySelector('#lain').append(d)}
+const itemLain=(f,d)=>[...f.querySelectorAll('.item')].map(b=>{const x={...d};b.querySelectorAll('[data-x]').forEach(i=>x[i.dataset.x]=i.value.trim());x.estimasi=+String(x.estimasi).replace(/\D/g,'')||0;return x});
+/* satu nota: konsumen sama (nama + WhatsApp) dan tanggal masuk sama */
+const satuNota=s=>S.filter(x=>x.nama==s.nama&&x.wa==s.wa&&x.masuk==s.masuk).sort((a,b)=>a.id-b.id);
 async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis'){d.estimasi=+d.estimasi||0;d.masuk=d.masuk||hari()}if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
- try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis'){nota(r.id);if(foto.length)await unggah(r.id,foto)}}finally{ev.submitter.disabled=false}}
+ try{const r=t=='servis'?(await run(db.from(t).insert([d,...itemLain(ev.target,d)]).select())).sort((a,b)=>a.id-b.id)[0]:await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis'){nota(r.id);if(foto.length)await unggah(r.id,foto)}}finally{ev.submitter.disabled=false}}
 async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
 function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const k=['id','masuk','selesai','nama','merk','tipe','jenis','status','modal','dibayar','persen'];
@@ -719,7 +743,7 @@ Terima:()=>`<form class="panel" onsubmit="tambah(event,'servis')">
   <div class="fld"><div class="ic">${svg(IC.gear)}</div><label>Keterangan Kerusakan<input name="keluhan" required placeholder="Jelaskan kerusakan secara detail..."></label></div>
   <div class="fld"><div class="ic">${svg(IC.wrench)}</div><label>Kelengkapan (SIM, casing, dll.)<input name="kelengkapan" placeholder="Sebutkan kelengkapan yang dibawa..."></label></div>
   <div class="fld"><div class="ic">${svg(IC.calc)}</div><label>Estimasi Biaya<span class="money"><b>Rp</b><input name="estimasi" class="uang" type="text" inputmode="numeric"></span></label></div>
-  <button class="bigbtn">${svg(IC.plane)}<span>Terima HP & Buat Tanda Terima</span>${svg(IC.chev,'chev')}</button>
+  <div id="lain" style="grid-column:1/-1"></div><button type="button" class="alt" style="grid-column:1/-1" onclick="tambahItem(this.form)">+ Tambah kerusakan / HP lain</button><button class="bigbtn">${svg(IC.plane)}<span>Terima HP & Buat Tanda Terima</span>${svg(IC.chev,'chev')}</button>
  </div></form>`,
 Servis:()=>`<section class="panel"><div class="ph"><span class="phi">${svg(IC.chart)}</span><b>Ringkasan Data</b><i class="sl"></i></div>
  <div class="tiles">${[['Diterima','t1','down'],['Proses','t2','gear'],['Berhasil','t3','check'],['Return','t4','ret']].map(([st,c,ik])=>`<div class="tile ${c}"><div class="cir">${svg(IC[ik])}</div><b>${st}</b><i>(${S.filter(s=>s.status==st).length})</i></div>`).join('')}</div></section>`+pengingat()+`<label>Cari nama, nomor WA, atau nomor nota<input type="search" value="${e(cariS)}" oninput="cariS=this.value;daftarServis()"></label><div id="daftarServis"></div>`,
@@ -931,6 +955,11 @@ function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('
 /* form login langsung tampil; jika ada sesi tersimpan, tampilkan 'Memuat...' sambil cek sesi */
 let adaSesi=false;try{adaSesi=Object.keys(localStorage).some(k=>k.startsWith('sb-')&&k.endsWith('-auth-token'))}catch(_){}
 if(!adaSesi)vLogin();else $('#app').innerHTML=skel();
+/* JAM DIGITAL di header; titik detik mengelilingi jam satu putaran per menit */
+(()=>{const j=$('#jam'),isi=j.querySelector('b'),tgl=j.querySelector('span'),d2=n=>String(n).padStart(2,'0');
+ j.querySelector('.detik').style.animationDelay=`-${Date.now()%60000/1000}s, 0s`;
+ const tik=()=>{const t=new Date();isi.innerHTML=`${d2(t.getHours())}<i>:</i>${d2(t.getMinutes())}<small>${d2(t.getSeconds())}</small>`;
+  tgl.textContent=t.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});setTimeout(tik,1000-t.getMilliseconds())};tik()})();
 /* ANIMASI MUAT: logo turun ke tengah layar, lalu kembali ke header setelah siap */
 async function animasiMuat(kerja){const asal=$('#hd img'),o=document.createElement('div');o.className='muat noprint';
  o.innerHTML='<i></i><img src="logo.png" alt=""><p role="status">Loading<b>.</b><b>.</b><b>.</b></p>';document.body.append(o);
