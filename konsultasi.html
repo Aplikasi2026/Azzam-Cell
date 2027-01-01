@@ -50,10 +50,19 @@ function cariTipe(q,ditanya){
  let j=i+1;while(j<w.length&&model.test(w[j]))j++;
  return w.slice(i,j).join(' ')}
 const bot=t=>new Promise(r=>{const d=pesan('mengetik...');setTimeout(()=>{d.textContent=t;chat.scrollTop=chat.scrollHeight;r()},600)});
+/* pertanyaan dicatat agar admin bisa melihat dan menindaklanjuti; gagal mencatat tidak mengganggu chat */
+const SESI=crypto.randomUUID();let kontak={};
+const catat=p=>db.from('konsultasi').insert({sesi:SESI,pesan:p.slice(0,300),...kontak});
+function mintaKontak(){chat.innerHTML='';pesan('Silakan isi nama dan nomor WhatsApp. Nomor hanya dipakai admin untuk membalas pertanyaan Kakak.');
+ aksi.innerHTML='<form style="display:flex;flex-direction:column;gap:10px;width:100%"><input required maxlength="80" placeholder="Nama" aria-label="Nama"><input required inputmode="tel" pattern="(\\+?62|0)8[0-9]{7,12}" maxlength="15" placeholder="Nomor WhatsApp, contoh 08123456789" aria-label="WhatsApp"><input required maxlength="300" placeholder="Keluhan HP-nya" aria-label="Keluhan"><button>Kirim ke admin</button></form>';
+ tombol('Kembali',mulai);
+ aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const f=ev.target;kontak={nama:f[0].value.trim(),wa:f[1].value.trim()};
+  const{error}=await catat(f[2].value.trim());if(error)return pesan('Maaf, belum terkirim. Silakan coba lagi.');
+  pesan('Terkirim. Admin akan menghubungi lewat WhatsApp.');aksi.innerHTML='';tombol('Kembali',mulai)}}
 function mulai(){tipe=keluhan='';chat.innerHTML='';
  aksi.innerHTML='<form style="display:flex;gap:8px;width:100%"><input required maxlength="200" placeholder="Ketik pesan..." aria-label="Pesan"><button>Kirim</button></form><div id="pilihan" style="display:flex;flex-wrap:wrap;gap:8px"></div>';
- aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const i=ev.target[0],t=i.value.trim(),k=ev.target[1];if(!t||k.disabled)return;i.value='';pesan(t,true);k.disabled=true;await balas(t);k.disabled=false};
- pilihan([['Cek status servis',cekStatus],['Beri ulasan',()=>beriUlasan()]]);
+ aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const i=ev.target[0],t=i.value.trim(),k=ev.target[1];if(!t||k.disabled)return;i.value='';pesan(t,true);k.disabled=true;catat(t).then(()=>{},()=>{});await balas(t);k.disabled=false};
+ pilihan([['Cek status servis',cekStatus],['Beri ulasan',()=>beriUlasan()],['Minta dihubungi admin',mintaKontak]]);
  pesan('Assalamu’alaikum, selamat datang di Azzam Cell Harjamukti 👋 Saya asisten otomatis. HP-nya kenapa nih, Kak? Cerita saja.')
  tampilUlasan()}
 /* ringkasan ulasan publik (rata-rata bintang dan komentar terbaru), dari fungsi ulasan_publik() */

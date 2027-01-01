@@ -618,6 +618,16 @@ const BINTANG_CSS=`<style>
 @keyframes kedipRedup{0%,100%{opacity:.45}50%{opacity:.1}}
 </style>`;
 const bintangUlasan=n=>`<span class="bl ${n==5?'bl-terang':'bl-redup'}">${'★'.repeat(n)}</span><span class="abu">${'☆'.repeat(5-n)}</span>`;
+async function daftarTanya(){const box=$('#tanyaBox');if(!box)return;
+ const{data:d,error}=await db.from('konsultasi').select('*').order('id',{ascending:false}).limit(200);
+ if(error){box.innerHTML='<p>Pertanyaan belum bisa dimuat.</p>';return}
+ const g=new Map();d.forEach(r=>{if(!g.has(r.sesi))g.set(r.sesi,[]);g.get(r.sesi).unshift(r)});
+ box.innerHTML=[...g].map(([sesi,l])=>{const k=l.find(r=>r.wa),hp=k?k.wa.replace(/\D/g,'').replace(/^0/,'62'):'',
+  t=k?`Halo Kak ${k.nama}, kami dari Azzam Cell Harjamukti. Mengenai pertanyaan Kakak: "${l.map(r=>r.pesan).join('; ')}". Boleh kami tahu tipe HP dan kerusakannya lebih lengkap?`:'';
+  return `<div class="card"><b>${k?e(k.nama)+' · '+e(k.wa):'Pengunjung (tanpa nomor WA)'}</b>${l.map(r=>`<div>${new Date(r.waktu).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}: ${e(r.pesan)}</div>`).join('')}<div class="acts">${k?`<a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Follow up via WhatsApp</a>`:''}<button class="alt" onclick="hapusTanya('${e(sesi)}')">Selesai / hapus</button></div></div>`}).join('')||'<p>Belum ada pertanyaan.</p>'}
+async function hapusTanya(sesi){if(!confirm('Hapus pertanyaan ini?'))return;
+ const{error}=await db.from('konsultasi').delete().eq('sesi',sesi);if(error)return popup('Gagal',error.message);daftarTanya()}
+setInterval(()=>{if(tab=='Ulasan')daftarTanya()},30000);
 async function daftarUlasan(){const box=$('#ulasanBox');if(!box)return;
  const{data,error}=await db.from('ulasan').select('*').order('created_at',{ascending:false});
  if(error){box.innerHTML=`<p>Gagal memuat ulasan: ${e(error.message)}</p>`;return}
@@ -721,7 +731,7 @@ Harga:()=>`<form class="panel" onsubmit="tambah(event,'pembelian')">
  <input id="fileImpor" type="file" accept=".xlsx,.xls,.csv" hidden onchange="impor(this)"><p id="status" role="status"></p></div></section>
  <section class="panel"><div class="srow"><div class="cirb">${svg(IC.list)}</div><div class="sbox"><label>Cari barang<span class="sin">${svg(IC.search)}<input name="c" value="${e(cari)}" placeholder="Cari barang..." oninput="cari=this.value;tampil=50;daftar()"></span></label></div></div></section>
  <div id="daftar"></div>`,
-Ulasan:()=>`<section class="panel"><div class="ph"><span class="phi">${svg(IC.Ulasan)}</span><b>Ulasan Pelanggan</b><i class="sl"></i></div><div class="pb" id="ulasanBox"><p>Memuat...</p></div></section>`,
+Ulasan:()=>`<section class="panel"><div class="ph sm"><b>Pertanyaan Konsumen</b></div><div class="pb" id="tanyaBox"><p>Memuat...</p></div></section><section class="panel"><div class="ph"><span class="phi">${svg(IC.Ulasan)}</span><b>Ulasan Pelanggan</b><i class="sl"></i></div><div class="pb" id="ulasanBox"><p>Memuat...</p></div></section>`,
 Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(p=>p.tanggal.startsWith(bulan)),j=(a,f)=>a.reduce((t,v)=>t+ +f(v),0);
  const u=j(l,s=>bagi(s).untung),k=j(x.filter(p=>!dariAlat(p)),p=>p.nominal);
  /* saldo maintenance: akumulasi semua bulan sampai bulan yang dipilih */
@@ -888,10 +898,10 @@ async function lihatFoto(id){const box=$('#f'+id),st=db.storage.from('foto');
 function render(){document.body.classList.remove('auth');
  if(TEKNISI)tab='Servis';
  try{if(!TEKNISI)localStorage.setItem('azzam_tab',tab)}catch(_){}
- $('#nav').innerHTML=TABS.filter(k=>!TEKNISI||k=='Servis').map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
+ $('#nav').innerHTML=TABS.filter(k=>!TEKNISI||k=='Servis').map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k=='Ulasan'?'Pesan':k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
  $('#app').style.maxWidth=LEBAR[tab]+'px';
  $('#app').innerHTML=V[tab]();
- if(tab=='Harga'){daftar();infoToko()}if(tab=='Servis')daftarServis();if(tab=='Ulasan')daftarUlasan();
+ if(tab=='Harga'){daftar();infoToko()}if(tab=='Servis')daftarServis();if(tab=='Ulasan'){daftarUlasan();daftarTanya()}
  footer(tab=='Terima'?'terima':null)}
 async function infoToko(){const{data:d,error}=await db.from('info_toko').select('*').eq('id',1).maybeSingle();
  if(tab!='Harga'||$('#infoToko'))return;
