@@ -709,7 +709,10 @@ async function konfirmasiSelesai(id){const s=S.find(x=>x.id==id),st=db.storage.f
  const janji=popup('HP selesai diservis','Kirim konfirmasi ke '+s.nama+' lewat WhatsApp?',true,'Kirim WhatsApp');
  document.querySelector('.ov:last-of-type')?.classList.add('pelan');
  let tautan='';const siap=(async()=>{const{data:l}=await st.list(String(id)),f=(l||[]).filter(x=>x.name.startsWith('selesai-'));
-  if(f.length){const{data:u}=await st.createSignedUrls(f.map(x=>id+'/'+x.name),604800);tautan=(u||[]).map((x,i)=>`\nFoto ${i+1}: ${x.signedUrl}`).join('')}})();
+  if(f.length){const{data:u}=await st.createSignedUrls(f.map(x=>id+'/'+x.name),604800);const urls=(u||[]).map(x=>x.signedUrl);if(!urls.length)return;
+   const kode=[...crypto.getRandomValues(new Uint8Array(10))].map(n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');
+   const{error}=await db.from('foto_link').insert({kode,urls});
+   tautan=error?urls.map((x,i)=>`\nFoto ${i+1}: ${x}`).join(''):'\n'+new URL('foto.html?k='+kode,location.href).href}})();
  if(!await janji)return;await siap;
  const url=wa(s)+encodeURIComponent((tautan?'\n\nFoto HP setelah diservis (berlaku 7 hari):'+tautan:'')+'\n\nMohon balas pesan ini untuk konfirmasi pengambilan.');
  if(!window.open(url,'_blank'))location.href=url}

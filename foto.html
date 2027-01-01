@@ -1,0 +1,10 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Foto HP - Azzam Cell</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#e4efff;color:#06246a;text-align:center}h1{margin:0;padding:16px;background:#06246a;color:#fff;font-size:18px;border-bottom:4px solid #ffd21f}img{display:block;width:min(100% - 24px,520px);margin:12px auto;border-radius:14px}</style></head>
+<body><h1>Foto HP setelah diservis · Azzam Cell Harjamukti</h1><p id="ket">Memuat foto...</p><div id="isi"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient('https://bgrynaxgtjlclmyqfskp.supabase.co','sb_publishable_kzS9jwXu2265kZuNSP8DbQ_qKJ5qmSo',{auth:{persistSession:false}});
+(async()=>{const{data,error}=await db.rpc('buka_foto',{p_kode:new URLSearchParams(location.search).get('k')||''});
+ const ket=document.getElementById('ket');if(error||!data?.length){ket.textContent=error?'Foto belum bisa dimuat. Coba lagi.':'Tautan tidak berlaku atau sudah lewat 7 hari.';return}
+ ket.remove();data.forEach((u,i)=>{const g=new Image();g.src=u;g.alt='Foto '+(i+1);document.getElementById('isi').append(g)})})();
+</script></body></html>
