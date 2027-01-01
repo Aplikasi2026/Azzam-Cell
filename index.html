@@ -339,10 +339,11 @@ body.auth #hd img{max-height:280px}
 #nota tfoot td{font-weight:800;font-size:16px;color:#0a2a6e;background:#eef2f9;border-bottom:2px solid #0a2a6e}
 #nota .bilang{font-size:12px;font-style:italic;margin:8px 0 0}
 #nota .ket{margin:16px 0 0;font-size:12px;color:#3d4556}
-#nota .lengkap{margin:0 0 10px;font-size:12px}
+#nota .lengkap{margin:12px 0 0;padding:8px 12px;font-size:12px;background:#eef2f9;border-left:4px solid #0a2a6e;border-radius:4px;overflow-wrap:anywhere}
 #nota .stempel{position:absolute;left:50%;top:50%;width:132px;height:auto;transform:translate(-68%,-50%) rotate(-10deg);opacity:.28;pointer-events:none}
 #nota .ttd{display:flex;justify-content:space-between;margin-top:26px;text-align:center}
-#nota .ttd>div{width:220px;justify-self:center}
+#nota .ttd>div{width:auto;min-width:0;justify-self:stretch}
+#nota .ttd img{max-width:100%}
 #nota .ttd span{display:block;border-top:1px solid #1a1f2b;margin-top:52px;padding-top:4px}
 @media print{#nota{padding:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}#nota .lg{width:34mm}}
 /* ===== UKURAN RINGKAS ===== */
@@ -706,10 +707,10 @@ function nota(id){
  <div class="judul"><h2>${selesai?'Kwitansi':'Tanda Terima'}</h2><div>No. <b>${G.map(no).join(', ')}</b></div><div>Tanggal masuk: ${tgl(s.masuk)}</div>${selesai?`<div>Tanggal selesai: ${tgl(s.selesai)}</div>`:''}</div></div>
  <div class="pihak"><div><small>Pelanggan</small><b>${e(s.nama)}</b>WhatsApp: ${e(s.wa)}</div>
  <div><small>Perangkat</small><b>${e(hp.join(', '))}</b>Status: ${e([...new Set(G.map(x=>x.status=='Return'?'Tidak bisa diperbaiki':x.status))].join(', '))}</div></div>
- <div class="lengkap">Kelengkapan: <b>${e(s.kelengkapan||'-')}</b></div>
  <table><thead><tr><th>Uraian</th><th class="num">${selesai?'Jumlah':'Estimasi'}</th></tr></thead>
  <tbody>${G.map(x=>`<tr><td><b>${G.length>1?e(x.merk+' '+x.tipe)+' - ':''}${e(x.jenis)}</b><small>${e(x.keluhan)}</small></td><td class="num">${rp(biaya(x))}</td></tr>`).join('')}</tbody>
  <tfoot><tr><td>${selesai?'Total biaya':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr><tr><td>Sudah dibayar</td><td class="num">${rp(bayarG)}</td></tr><tr><td>Sisa</td><td class="num">${rp(Math.max(0,total-bayarG))}</td></tr></tfoot></table>
+ <div class="lengkap">Kelengkapan: <b>${e(s.kelengkapan||'-')}</b></div>
  <p class="bilang">Terbilang: ${terbilang(total)}</p>
  ${PB.filter(p=>p.metode=='Transfer'&&G.some(x=>x.id==p.servis_id)).reverse().map(p=>`<p class="bilang">Transfer ${rp(p.jumlah)}, tanggal ${tgl(p.tanggal)}</p>`).join('')}
  <p class="ket">${selesai?G.map(x=>(G.length>1?'<b>'+e(x.merk+' '+x.tipe+' - '+x.jenis)+':</b> ':'')+(x.status=='Return'?'HP dikembalikan kepada pelanggan. '+e(x.alasan):teksGaransi(x))).join('<br>'):'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
