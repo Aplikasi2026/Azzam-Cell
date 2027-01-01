@@ -378,6 +378,12 @@ nav button{padding:8px 2px;gap:4px;border-radius:13px}nav button svg{width:21px;
  body.auth .login .fld input{height:42px}
  body.auth .login .bigbtn{height:44px;margin-top:2px}
 }
+.muat{position:fixed;inset:0;z-index:9999}
+.muat i{position:absolute;inset:0;background:#fff}
+.muat img{position:absolute;width:min(78vw,340px);height:auto;aspect-ratio:3/2;object-fit:contain;left:calc(50% - min(39vw,170px));top:calc(50% - min(26vw,113px))}
+.muat p{position:absolute;left:0;right:0;top:calc(50% + min(26vw,113px) + 16px);margin:0;text-align:center;font-weight:800;font-size:18px;color:#0b2a6f;letter-spacing:.08em}
+.muat b{animation:titik 1.2s infinite}.muat b:nth-child(2){animation-delay:.2s}.muat b:nth-child(3){animation-delay:.4s}
+@keyframes titik{0%,100%{opacity:.2}50%{opacity:1}}
 </style><style>
 /* cahaya biru berkedip di belakang logo */
 @keyframes kedip{0%,100%{filter:drop-shadow(0 0 3px #1d8ff2)}50%{filter:drop-shadow(0 0 8px #00a2ff) drop-shadow(0 0 20px #00a2ff)}}
@@ -913,7 +919,7 @@ async function login(ev){ev.preventDefault();const d=data(ev.target),btn=ev.targ
  if(btn.disabled)return;btn.disabled=true;teks.textContent='Memuat...';
  const{error}=await db.auth.signInWithPassword({email:u+'@azzamcell.app',password:d.password});
  if(error){btn.disabled=false;teks.textContent='Masuk';popup('Gagal masuk',error.message=='Invalid login credentials'?'Password salah, atau akun Anda belum dibuat di Supabase.':error.message);return}
- $('#app').innerHTML=skel();load()}
+ $('#app').innerHTML=skel();animasiMuat(load)}
 function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('#notaBox').innerHTML='';$('#app').style.maxWidth=LEBAR.Login+'px';
  $('#app').innerHTML=`<form class="panel login" onsubmit="login(event)"><div class="ph"><span class="phi">${svg(IC.lock)}</span><b>Login Sistem</b></div>
  <div class="pb">
@@ -925,5 +931,18 @@ function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('
 /* form login langsung tampil; jika ada sesi tersimpan, tampilkan 'Memuat...' sambil cek sesi */
 let adaSesi=false;try{adaSesi=Object.keys(localStorage).some(k=>k.startsWith('sb-')&&k.endsWith('-auth-token'))}catch(_){}
 if(!adaSesi)vLogin();else $('#app').innerHTML=skel();
-db.auth.getSession().then(({data:d})=>d.session?load():vLogin());
+/* ANIMASI MUAT: logo turun ke tengah layar, lalu kembali ke header setelah siap */
+async function animasiMuat(kerja){const asal=$('#hd img'),o=document.createElement('div');o.className='muat noprint';
+ o.innerHTML='<i></i><img src="logo.png" alt=""><p role="status">Loading<b>.</b><b>.</b><b>.</b></p>';document.body.append(o);
+ const[latar,img,teks]=o.children,tunda=ms=>new Promise(r=>setTimeout(r,ms));
+ const lama=matchMedia('(prefers-reduced-motion: reduce)').matches?1:1200,opsi={duration:lama,easing:'cubic-bezier(.45,0,.2,1)',fill:'both'};
+ const keHeader=()=>{const a=asal.getBoundingClientRect(),b=img.getBoundingClientRect();
+  return`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${a.width/b.width})`};
+ scrollTo(0,0);asal.style.visibility='hidden';
+ const turun=img.animate([{transform:keHeader()},{transform:'none'}],opsi);
+ try{await Promise.all([Promise.race([kerja(),tunda(8000)]),tunda(lama+600)])}
+ finally{scrollTo(0,0);turun.cancel();const tujuan=keHeader();
+  teks.animate([{opacity:1},{opacity:0}],{duration:200,fill:'both'});latar.animate([{opacity:1},{opacity:0}],opsi);
+  await img.animate([{transform:'none'},{transform:tujuan}],opsi).finished;asal.style.visibility='';o.remove()}}
+animasiMuat(()=>db.auth.getSession().then(({data:d})=>d.session?load():vLogin()));
 </script></body></html>
