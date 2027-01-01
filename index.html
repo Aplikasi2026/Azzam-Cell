@@ -609,7 +609,7 @@ function salamWaktu(d=new Date()){const h=+new Intl.DateTimeFormat('en-GB',{time
 document.addEventListener('click',ev=>{const a=ev.target.closest?.('a[href*="wa.me"]');if(a)a.href=a.href.replace(/Selamat%20(pagi|siang|sore|malam)/,encodeURIComponent(salamWaktu()))},true);
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
- const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${teksGaransi(s)}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
+ const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${teksGaransi(s)}\n\n⭐ Mohon kesediaannya memberi ulasan, cukup isi nama dan pilih bintang:\n${new URL('konsultasi.html?ulasan='+s.id,location.href).href}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
  return `https://wa.me/${hp}?text=`+encodeURIComponent(`${salamWaktu()} Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan angka nomor nota di atas dan nama ${s.nama}.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
 /* kartu garansi siap cetak, dibuka di jendela baru */
 function kartuGaransi(id){const s=S.find(x=>x.id==id),lama=hariGaransi(s),mulai=s.diambil||s.selesai;
@@ -702,7 +702,7 @@ function nota(id){
  if(selesai&&!ttdK)padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',async url=>{const{error}=await db.from('servis').update({ttd_konsumen:url}).eq('id',s.id);if(error)return popup('Gagal',error.message);s.ttd_konsumen=url;nota(s.id);popup('Tersimpan','Tanda tangan konsumen sudah disimpan.')})}
 function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>${TEKNISI?`<div>Keluhan: ${e(s.keluhan)}</div>
  <div class="acts"><button onclick="edit(${s.id})">Ubah status</button><button class="alt" onclick="lihatFoto(${s.id})">Foto</button></div>`:`<div><b>${statusBayar(s)}</b></div>
- <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="bayar(${s.id})">Pembayaran</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div>`}<div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
+ <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="bayar(${s.id})">Pembayaran</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button>${s.status=='Berhasil'?`<button class="alt" onclick="mintaUlasan(${s.id})">Minta ulasan</button>`:''}<a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div>`}<div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
 /* foto HP setelah berhasil; jumlahnya mengikuti foto saat diterima */
 function fotoHasil(s){setTimeout(async()=>{const b=$('#u'+s.id+' .hasil');if(!b)return;let n=0;
   for(const x of satuNota(s)){const{data:l}=await db.storage.from('foto').list(String(x.id));n+=(l||[]).filter(f=>!f.name.startsWith('selesai-')).length}
@@ -719,6 +719,11 @@ async function konfirmasiSelesai(id){const s=S.find(x=>x.id==id),st=db.storage.f
    tautan=error?urls.map((x,i)=>`\nFoto ${i+1}: ${x}`).join(''):'\n'+new URL('foto.html?k='+kode,location.href).href}})();
  if(!await janji)return;await siap;
  const url=wa(s)+encodeURIComponent((tautan?'\n\nFoto HP setelah diservis (berlaku 7 hari):'+tautan:'')+'\n\nMohon balas pesan ini untuk konfirmasi pengambilan.');
+ if(!window.open(url,'_blank'))location.href=url}
+async function mintaUlasan(id,awal=''){const s=S.find(x=>x.id==id);
+ if(!await popup('Pengingat ulasan',awal+'Kirim permintaan ulasan ke '+s.nama+'?',true,'Kirim WhatsApp'))return;
+ const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),link=new URL('konsultasi.html?ulasan='+s.id,location.href).href,
+  url='https://wa.me/'+hp+'?text='+encodeURIComponent(`${salamWaktu()} Bapak/Ibu ${s.nama},\nterima kasih sudah mempercayakan HP ${s.merk} ${s.tipe} kepada Azzam Cell Harjamukti.\n\nMohon kesediaannya memberi ulasan (No. nota ${no(s)}):\n${link}\n\nCukup isi nama ${s.nama}, lalu pilih bintangnya.`);
  if(!window.open(url,'_blank'))location.href=url}
 function edit(id){
  const s=S.find(x=>x.id==id);

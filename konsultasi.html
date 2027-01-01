@@ -127,8 +127,8 @@ const NAMA='<label style="font-weight:700">Nama sesuai nota<input required maxle
 /* nota + nama yang sudah cocok diingat selama halaman terbuka */
 let akun=null;
 function beriUlasan(id){chat.innerHTML='';pesan('Silakan isi nomor nota (angkanya saja) dan nama yang tertulis di nota.');
- aksi.innerHTML=FORM+NOTA+NAMA+'<select required aria-label="Penilaian"><option value="5">★★★★★ Sangat puas</option><option value="4">★★★★ Puas</option><option value="3">★★★ Cukup</option><option value="2">★★ Kurang</option><option value="1">★ Tidak puas</option></select><input maxlength="300" placeholder="Komentar (opsional)" aria-label="Komentar"><button>Kirim ulasan</button></form>';
- const f=aksi.firstChild;if(akun){f[0].value=String(akun.n).padStart(5,'0');f[1].value=akun.nama;f.querySelectorAll('label').forEach(l=>l.style.display='none');
+ aksi.innerHTML=FORM+NOTA+NAMA+'<select required aria-label="Penilaian" style="width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #b9cbea;border-radius:12px;background:#fff;color:#0b1f4d"><option value="5">★★★★★ Sangat puas</option><option value="4">★★★★ Puas</option><option value="3">★★★ Cukup</option><option value="2">★★ Kurang</option><option value="1">★ Tidak puas</option></select><input maxlength="300" placeholder="Komentar (opsional)" aria-label="Komentar"><button>Kirim ulasan</button></form>';
+ const f=aksi.firstChild;if(id)f[0].value=String(id).padStart(5,'0');if(akun){f[0].value=String(akun.n).padStart(5,'0');f[1].value=akun.nama;f.querySelectorAll('label').forEach(l=>l.style.display='none');
   pesan(`Ulasan untuk nota AC-${f[0].value} atas nama ${akun.nama}.`);tombol('Ganti nota',()=>{akun=null;beriUlasan()})}
  f.onsubmit=async ev=>{ev.preventDefault();const n=+f[0].value,nama=f[1].value.trim(),b=+f[2].value,k=f[3].value.trim(),tb=f.querySelector('button');if(tb.disabled)return;tb.disabled=true;
   try{const{data:h,error}=await db.rpc('kirim_ulasan',{p_id:n,p_nama:nama,p_bintang:b,p_komentar:k});if(error)throw error;
@@ -148,4 +148,7 @@ function cekStatus(){chat.innerHTML='';if(!akun)pesan('Silakan masukkan nomor no
   tombol('Cek nota lain',()=>{akun=null;cekStatus()});tombol('Kembali',mulai)}
  if(akun){const f=aksi.firstChild;f[0].value=String(akun.n).padStart(5,'0');f[1].value=akun.nama;f.requestSubmit()}}
 mulai();
+/* tautan dari pengingat ulasan langsung membuka form ulasan */
+{const u=+new URLSearchParams(location.search).get('ulasan');if(u>0)beriUlasan(u)}
+
 </script></body></html>
