@@ -540,7 +540,7 @@ async function ambil(t,diam){let semua=[],batas=0;
 async function load(){
  const{data:sesi}=await db.auth.getSession();TEKNISI=sesi.session?.user?.email==='teknisi@azzamcell.app';
  /* semua data diambil bersamaan, bukan satu per satu */
- await Promise.all([Promise.all(['servis','pembelian','pengeluaran'].map(ambil)).then(r=>{[S,B,P]=r}),muatKlaim(),muatBayar(),muatInfo()]);render();mulaiRealtime();ingatkanAmbil()}
+ await Promise.all([Promise.all(['servis','pembelian','pengeluaran'].map(ambil)).then(r=>{[S,B,P]=r}),muatKlaim(),muatBayar(),muatInfo()]);render();mulaiRealtime();ingatkanAmbil();bersihkanFoto()}
 let sudahIngat=false;
 async function ingatkanAmbil(){const n=belumAmbil().length;if(sudahIngat||TEKNISI||!n)return;sudahIngat=true;
  if(await popup('Pengingat pengambilan',n+' HP sudah selesai tetapi belum diambil. Hubungi konsumen sekarang?',true,'Lihat daftar')){tab='Servis';render();scrollTo(0,0)}}
@@ -756,7 +756,18 @@ document.addEventListener('change',ev=>{if(!ev.target.matches('.foto input'))ret
  b.querySelector('.pratinjau').replaceChildren(...f.map(x=>{const i=new Image();i.alt=x.name;i.src=URL.createObjectURL(x);i.onload=()=>URL.revokeObjectURL(i.src);return i}))});
 async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis'){d.estimasi=+d.estimasi||0;d.masuk=d.masuk||hari()}if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
  try{const r=t=='servis'?(await run(db.from(t).insert([d,...itemLain(ev.target,d)]).select())).sort((a,b)=>a.id-b.id)[0]:await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis'){nota(r.id);if(foto.length)await unggah(r.id,foto)}}finally{ev.submitter.disabled=false}}
-async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
+/* foto dihapus saat data servis dihapus, atau 60 hari setelah HP diambil */
+const SIMPAN_HARI=60;
+async function hapusFoto(id,hanyaSelesai){try{const st=db.storage.from('foto');const{data:l,error}=await st.list(String(id));if(error)return false;
+ const f=(l||[]).filter(x=>!hanyaSelesai||x.name.startsWith('selesai-')).map(x=>id+'/'+x.name);if(!f.length)return true;
+ const r=await st.remove(f);return!r.error&&(r.data||[]).length==f.length}catch(_){return false}}
+let sudahBersih=false;
+async function bersihkanFoto(){if(sudahBersih||TEKNISI)return;sudahBersih=true;
+ const batas=new Date(Date.now()-SIMPAN_HARI*864e5).toLocaleDateString('sv'),tua=x=>x.diambil&&String(x.diambil).slice(0,10)<batas;
+ let beres=[];try{beres=JSON.parse(localStorage.getItem('azzam_foto_bersih'))||[]}catch(_){}
+ /* semua item dalam satu nota harus sudah lewat batas, karena foto terima menempel di item pertama */
+ for(const x of S.filter(x=>!beres.includes(x.id)&&satuNota(x).every(tua)))if(await hapusFoto(x.id)){beres.push(x.id);try{localStorage.setItem('azzam_foto_bersih',JSON.stringify(beres))}catch(_){}}}
+async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){const lama=t=='servis'&&S.find(x=>x.id==id),adaLain=lama&&satuNota(lama).length>1;await run(db.from(t).delete().eq('id',id));if(lama)await hapusFoto(id,adaLain);$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
 function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const k=['id','masuk','selesai','nama','merk','tipe','jenis','status','modal','dibayar','persen'];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[k,...S.map(s=>k.map(x=>s[x]))].map(r=>r.map(q).join()).join('\n')],{type:'text/csv'}));a.download='servis.csv';a.click()}
