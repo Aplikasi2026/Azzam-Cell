@@ -111,7 +111,7 @@ function salam(s,nama){
 function beriUlasan(id){aksi.innerHTML='<form style="display:flex;flex-wrap:wrap;gap:8px;width:100%"><select required aria-label="Penilaian"><option value="5">★★★★★ Sangat puas</option><option value="4">★★★★ Puas</option><option value="3">★★★ Cukup</option><option value="2">★★ Kurang</option><option value="1">★ Tidak puas</option></select><input maxlength="300" placeholder="Komentar (opsional)" aria-label="Komentar"><button>Kirim ulasan</button></form>';
  aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const b=+ev.target[0].value,k=ev.target[1].value.trim();aksi.innerHTML='';
   try{const{error}=await db.from('ulasan').insert({servis_id:id,bintang:b,komentar:k||null});if(error)throw error;pesan('Terima kasih atas ulasan Bapak/Ibu.')}
-  catch(_){pesan('Maaf, ulasan belum bisa dikirim. Mungkin sudah pernah dikirim untuk nota ini.')}
+  catch(err){pesan('Maaf, ulasan belum bisa dikirim. '+(err&&err.message?'Keterangan: '+err.message:'Silakan coba lagi.'))}
   tombol('Kembali',mulai)}}
 function cekStatus(){chat.innerHTML='';pesan('Silakan masukkan nomor nota dan 4 digit terakhir nomor WhatsApp yang Bapak/Ibu daftarkan.');
  aksi.innerHTML='<form style="display:flex;flex-wrap:wrap;gap:8px;width:100%"><input required placeholder="No. nota, contoh: AC-00012" aria-label="Nomor nota"><input required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 digit akhir WA" aria-label="4 digit terakhir WhatsApp"><button>Cek</button></form>';

@@ -633,8 +633,8 @@ function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · 
  <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="bayar(${s.id})">Pembayaran</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div>`}<div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
 function edit(id){
  const s=S.find(x=>x.id==id);
- if(TEKNISI)return void($('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan status</button></form>`);
- $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status)}${sel('progres','Tahap proses',PROGRES,s.progres)}
+ if(TEKNISI)return void($('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status).replace('<select name="status">','<select name="status" onchange="if(this.value===&quot;Berhasil&quot;)this.form.progres.value=&quot;Uji coba fungsi&quot;">')}${sel('progres','Tahap proses',PROGRES,s.progres)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan status</button></form>`);
+ $('#u'+id).innerHTML=`<form onsubmit="simpanUpdate(event,${id})">${sel('status','Status',['Diterima','Proses','Berhasil','Return'],s.status).replace('<select name="status">','<select name="status" onchange="if(this.value===&quot;Berhasil&quot;)this.form.progres.value=&quot;Uji coba fungsi&quot;">')}${sel('progres','Tahap proses',PROGRES,s.progres)}
  <input type="hidden" name="partNama"><input type="hidden" name="partToko">
  <label>Cari sparepart<input placeholder="Ketik nama sparepart..." oninput="this.form.part.innerHTML=opsiPart(this.value)"></label>
  <label>Sparepart dari daftar harga<select name="part" data-jenis="${e(s.jenis)}" onchange="isiHarga(this)">${opsiPart('')}</select></label>
@@ -649,6 +649,7 @@ function opsiPart(q){const k=q.trim().toLowerCase().split(/\s+/);
 async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target),lama=S.find(x=>x.id==id),selesai=['Berhasil','Return'].includes(d.status);
  if(d.partNama&&'part_nama' in lama){d.part_nama=d.partNama;d.part_toko=d.partToko}delete d.part;delete d.partNama;delete d.partToko;
  d.selesai=selesai?lama.selesai||hari():null;
+ if(d.status=='Berhasil')d.progres='Uji coba fungsi';
  await run(db.from('servis').update(d).eq('id',id));await load();if(!TEKNISI)nota(id)}
 async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis'){d.estimasi=+d.estimasi||0;d.masuk=d.masuk||hari()}if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
  try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis'){nota(r.id);if(foto.length)await unggah(r.id,foto)}}finally{ev.submitter.disabled=false}}
