@@ -54,7 +54,12 @@ function mulai(){tipe=keluhan='';chat.innerHTML='';
  aksi.innerHTML='<form style="display:flex;gap:8px;width:100%"><input required maxlength="200" placeholder="Ketik pesan..." aria-label="Pesan"><button>Kirim</button></form><div id="pilihan" style="display:flex;flex-wrap:wrap;gap:8px"></div>';
  aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const i=ev.target[0],t=i.value.trim(),k=ev.target[1];if(!t||k.disabled)return;i.value='';pesan(t,true);k.disabled=true;await balas(t);k.disabled=false};
  pilihan([['Cek status servis',cekStatus]]);
- pesan('Assalamu’alaikum, selamat datang di Azzam Cell Harjamukti 👋 Saya asisten otomatis. HP-nya kenapa nih, Kak? Cerita saja.')}
+ pesan('Assalamu’alaikum, selamat datang di Azzam Cell Harjamukti 👋 Saya asisten otomatis. HP-nya kenapa nih, Kak? Cerita saja.')
+ tampilUlasan()}
+/* ringkasan ulasan publik (rata-rata bintang dan komentar terbaru), dari fungsi ulasan_publik() */
+async function tampilUlasan(){try{const{data:d,error}=await db.rpc('ulasan_publik');if(error||!d||!d.jumlah)return;
+ pesan(`⭐ Rata-rata ${Number(d.rata).toFixed(1)} dari 5 berdasarkan ${d.jumlah} ulasan pelanggan.`);
+ d.terbaru.filter(u=>u.komentar).slice(0,3).forEach(u=>pesan(`“${u.komentar}” ${'★'.repeat(u.bintang)}`))}catch(_){}}
 function pilihan(l){const p=document.getElementById('pilihan');p.innerHTML='';l.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;p.append(b)})}
 function wa(){if(!WA_TOKO)return;const p=document.getElementById('pilihan');const a=document.createElement('a');a.className='btn';a.target='_blank';a.textContent='Lanjut ke WhatsApp';a.href='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`Halo Azzam Cell, saya mau servis ${tipe||'HP'}${keluhan?', keluhan: '+keluhan:''}.`);p.prepend(a)}
 async function balas(t){

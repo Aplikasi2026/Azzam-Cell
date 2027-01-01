@@ -422,7 +422,7 @@ const TABS=['Terima','Servis','Harga','Keuangan'];
 let tab='Terima';
 try{const t=localStorage.getItem('azzam_tab');if(TABS.includes(t))tab=t}catch(_){}
 const LEBAR={Terima:800,Servis:1090,Harga:1020,Keuangan:915,Login:561};
-const FT={terima:{t:'© 2025 Azzam Cell Harjamukti',s:'Pelayanan Cepat, Harga Bersahabat'},login:{t:'© 2026 Azzam Cell Harjamukti',s:'Solusi Digital untuk Masa Depan Anda'}};
+const FT={terima:{t:'© 2026 Azzam Cell Harjamukti',s:'Pelayanan Cepat, Harga Bersahabat'},login:{t:'© 2026 Azzam Cell Harjamukti',s:'Solusi Digital untuk Masa Depan Anda'}};
 const FTI={store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5l1.6-5h13.8l1.6 5z"/><path d="M4.5 9.5V20h15V9.5"/><path d="M9.5 20v-5.5h5V20"/><path d="M3.5 9.5c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',bars:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="14" width="3.5" height="7" rx="1"/><rect x="8.5" y="10" width="3.5" height="11" rx="1"/><rect x="14" y="6" width="3.5" height="15" rx="1"/><rect x="19.5" y="2" width="3.5" height="19" rx="1"/></svg>'};
 const $=s=>document.querySelector(s);
 const F='fill="currentColor" stroke="none"';
@@ -496,7 +496,7 @@ async function ambil(t,diam){let semua=[],batas=0;
 async function load(){
  const{data:sesi}=await db.auth.getSession();TEKNISI=sesi.session?.user?.email==='teknisi@azzamcell.app';
  /* semua data diambil bersamaan, bukan satu per satu */
- await Promise.all([Promise.all(['servis','pembelian','pengeluaran'].map(ambil)).then(r=>{[S,B,P]=r}),muatKlaim(),muatBayar()]);render();mulaiRealtime();ingatkanAmbil()}
+ await Promise.all([Promise.all(['servis','pembelian','pengeluaran'].map(ambil)).then(r=>{[S,B,P]=r}),muatKlaim(),muatBayar(),muatInfo()]);render();mulaiRealtime();ingatkanAmbil()}
 let sudahIngat=false;
 async function ingatkanAmbil(){const n=belumAmbil().length;if(sudahIngat||TEKNISI||!n)return;sudahIngat=true;
  if(await popup('Pengingat pengambilan',n+' HP sudah selesai tetapi belum diambil. Hubungi konsumen sekarang?',true,'Lihat daftar')){tab='Servis';render();scrollTo(0,0)}}
@@ -569,6 +569,33 @@ function kartuGaransi(id){const s=S.find(x=>x.id==id),lama=HARI_GARANSI[s.jenis]
  const sampai=lama?new Date(new Date(String(mulai).slice(0,10)+'T00:00:00').getTime()+lama*864e5).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-';
  const w=window.open('','_blank','width=420,height=640');if(!w)return popup('Pop-up diblokir','Izinkan pop-up untuk mencetak kartu garansi.');
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kartu garansi ${no(s)}</title><style>body{font-family:sans-serif;padding:16px;font-size:13px}h2{margin:0 0 6px}.box{border:2px solid #000;border-radius:8px;padding:14px}.ttd{display:flex;justify-content:space-between;margin-top:30px}</style></head><body><div class="box"><h2>Kartu Garansi</h2><div>Azzam Cell Harjamukti</div><hr><div>No. nota: <b>${no(s)}</b></div><div>Nama: <b>${e(s.nama)}</b></div><div>WhatsApp: ${e(s.wa)}</div><div>Perangkat: ${e(s.merk)} ${e(s.tipe)}</div><div>Servis: ${e(s.jenis)}</div><div>Tanggal diambil: ${String(mulai).slice(0,10)}</div><div>Garansi berlaku sampai: <b>${sampai}</b></div><p>${e(GARANSI[s.jenis]||'Tanpa garansi.')}</p><div class="ttd"><div>Konsumen<br><br>(${e(s.nama)})</div><div>Teknisi<br><br>(Azzam Cell)</div></div></div><script>window.onload=()=>print()<\/script></body></html>`);w.document.close()}
+/* kerangka loading (skeleton) saat data sedang diambil */
+const skel=()=>`<style>.sk{height:18px;border-radius:10px;margin:14px 0;background:linear-gradient(90deg,#eef3fb 25%,#dbe7f8 50%,#eef3fb 75%);background-size:200% 100%;animation:skan 1.2s infinite}@keyframes skan{to{background-position:-200% 0}}</style><div class="panel"><div class="pb">${'<div class="sk"></div>'.repeat(6)}</div></div>`;
+/* info toko + tanda tangan Azzam Cell (dari tabel info_toko) */
+let INFO={};
+async function muatInfo(){try{const{data:d}=await db.from('info_toko').select('ttd_admin').eq('id',1).maybeSingle();INFO=d||{}}catch(_){INFO={}}}
+/* ubah gambar (file) menjadi PNG kecil dalam bentuk data URL */
+function gambarKecil(file,lebar){return new Promise((ok,gagal)=>{const i=new Image(),u=URL.createObjectURL(file);
+ i.onload=()=>{const k=Math.min(1,lebar/i.width),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
+  c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/png'))};
+ i.onerror=()=>gagal(Error('gambar'));i.src=u})}
+/* kotak tanda tangan di layar (jari/mouse); tombol simpan memanggil fungsi simpan(dataUrl) */
+function padTtd(wadah,keterangan,simpan){if(!wadah)return;
+ wadah.innerHTML=`<div class="panel"><div class="ph sm"><b>${keterangan}</b></div><div class="pb"><canvas style="width:100%;height:auto;aspect-ratio:600/220;background:#fff;border:2px dashed #9bb8e6;border-radius:10px;touch-action:none;cursor:crosshair"></canvas><div class="acts"><button type="button" class="alt">Hapus</button><button type="button">Simpan tanda tangan</button></div></div></div>`;
+ const c=wadah.querySelector('canvas'),[hapus,ok]=wadah.querySelectorAll('.acts button');c.width=600;c.height=220;
+ const x=c.getContext('2d');x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b2d6b';let aktif=false,px=0,py=0;
+ const posisi=ev=>{const r=c.getBoundingClientRect();return[(ev.clientX-r.left)*c.width/r.width,(ev.clientY-r.top)*c.height/r.height]};
+ c.onpointerdown=ev=>{aktif=true;[px,py]=posisi(ev);c.setPointerCapture(ev.pointerId)};
+ c.onpointermove=ev=>{if(!aktif)return;const[a,b]=posisi(ev);x.beginPath();x.moveTo(px,py);x.lineTo(a,b);x.stroke();px=a;py=b};
+ c.onpointerup=c.onpointercancel=()=>{aktif=false};
+ hapus.onclick=()=>x.clearRect(0,0,c.width,c.height);
+ ok.onclick=()=>{const kosong=!x.getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4==3&&v>0);if(kosong)return popup('Belum ada tanda tangan','Silakan tanda tangan dulu di kotak.');simpan(c.toDataURL('image/png'))}}
+/* panel admin: upload tanda tangan Azzam Cell */
+function ttdAdminPanel(){if(tab!='Harga'||$('#ttdAdmin'))return;
+ $('#app').insertAdjacentHTML('beforeend',`<section class="panel" id="ttdAdmin"><div class="ph sm"><b>Tanda tangan Azzam Cell (untuk kwitansi & kartu garansi)</b></div><div class="pb">${INFO.ttd_admin?`<p><img src="${INFO.ttd_admin}" alt="Tanda tangan" style="max-height:90px;background:#fff;border:1px solid #d8e2f2;border-radius:8px;padding:6px"></p>`:'<p>Belum ada tanda tangan.</p>'}<label>Upload gambar tanda tangan (PNG/JPG)<input type="file" accept="image/*" onchange="simpanTtdAdmin(this)"></label></div></section>`)}
+async function simpanTtdAdmin(input){const f=input.files[0];if(!f)return;
+ try{const url=await gambarKecil(f,400);const{error}=await db.from('info_toko').upsert({id:1,ttd_admin:url});if(error)throw error;INFO={...INFO,ttd_admin:url};popup('Tersimpan','Tanda tangan Azzam Cell sudah disimpan.');$('#ttdAdmin')?.remove();ttdAdminPanel()}
+ catch(err){popup('Gagal',err.message||'Gambar tidak bisa diproses.')}}
 function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
  return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
@@ -585,9 +612,10 @@ function nota(id){
  <tfoot><tr><td>${selesai?'Total biaya':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr><tr><td>Sudah dibayar</td><td class="num">${rp(dibayarkan(s.id))}</td></tr><tr><td>Sisa</td><td class="num">${rp(Math.max(0,total-dibayarkan(s.id)))}</td></tr></tfoot></table>
  <p class="bilang">Terbilang: ${terbilang(total)}</p>
  <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]||'':'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
- <div class="ttd"><div>Konsumen<span>${e(s.nama)}</span></div><div>Teknisi<span>Azzam Cell</span></div></div>
- <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div></div>`;
- $('#nota').scrollIntoView()}
+ <div class="ttd"><div>Konsumen${s.ttd_konsumen?`<img alt="" src="${s.ttd_konsumen}" style="display:block;height:60px">`:'<br><br>'}<span>${e(s.nama)}</span></div><div>Teknisi${INFO.ttd_admin?`<img alt="" src="${INFO.ttd_admin}" style="display:block;height:60px">`:'<br><br>'}<span>Azzam Cell</span></div></div>
+ <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div><div id="ttdKonsumen" class="noprint"></div></div>`;
+ $('#nota').scrollIntoView();
+ if(selesai&&!s.ttd_konsumen)padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',async url=>{const{error}=await db.from('servis').update({ttd_konsumen:url}).eq('id',s.id);if(error)return popup('Gagal',error.message);s.ttd_konsumen=url;nota(s.id);popup('Tersimpan','Tanda tangan konsumen sudah disimpan.')})}
 function kartu(s){return `<div class="card"><div class="row"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><b>${s.status}</b></div><div>${no(s)} · ${e(s.jenis)} · ${s.masuk}</div>${TEKNISI?`<div>Keluhan: ${e(s.keluhan)}</div>
  <div class="acts"><button onclick="edit(${s.id})">Ubah status</button><button class="alt" onclick="lihatFoto(${s.id})">Foto</button></div>`:`<div><b>${statusBayar(s)}</b></div>
  <div class="acts"><button onclick="edit(${s.id})">Update</button><button class="alt" onclick="bayar(${s.id})">Pembayaran</button><button class="alt" onclick="nota(${s.id})">Kwitansi</button><a class="btn alt" target="_blank" href="${e(wa(s))}">WhatsApp</a><button class="alt" onclick="lihatFoto(${s.id})">Foto</button><button class="del" onclick="hapus('servis',${s.id})">Hapus</button></div>`}<div id="f${s.id}"></div><div id="u${s.id}"></div></div>`}
@@ -610,7 +638,7 @@ async function simpanUpdate(ev,id){ev.preventDefault();const d=data(ev.target),l
  if(d.partNama&&'part_nama' in lama){d.part_nama=d.partNama;d.part_toko=d.partToko}delete d.part;delete d.partNama;delete d.partToko;
  d.selesai=selesai?lama.selesai||hari():null;
  await run(db.from('servis').update(d).eq('id',id));await load();if(!TEKNISI)nota(id)}
-async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis')d.estimasi=+d.estimasi||0;if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
+async function tambah(ev,t){ev.preventDefault();const d=data(ev.target);if(t=='servis'){d.estimasi=+d.estimasi||0;d.masuk=d.masuk||hari()}if(t=='pengeluaran'){if(d.sumber=='maintenance')d.keterangan=TAG+d.keterangan;delete d.sumber}ev.submitter.disabled=true;const foto=t=='servis'?[...$('#fotoTerima').files]:[];
  try{const r=await run(db.from(t).insert(d).select().single());if(t=='pembelian'){B.unshift(r);render()}else await load();if(t=='servis'){nota(r.id);if(foto.length)await unggah(r.id,foto)}}finally{ev.submitter.disabled=false}}
 async function hapus(t,id){if(await popup('Hapus data?','Apakah Anda yakin ingin menghapus data ini? Data tidak bisa dikembalikan.',true)){await run(db.from(t).delete().eq('id',id));$('#notaBox').innerHTML='';if(t=='pembelian'){B=B.filter(b=>b.id!=id);daftar()}else load()}}
 function csv(){const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
@@ -625,6 +653,7 @@ Terima:()=>`<form class="panel" onsubmit="tambah(event,'servis')">
   <div class="fld"><div class="ic wa">${svg(IC.wa)}</div><label>Nomor WhatsApp<input name="wa" required inputmode="tel" placeholder="Contoh: 081234567890..." oninput="riwayat(this)"></label></div>
   <div id="riwayat" aria-live="polite"></div>
   <div class="fld"><div class="ic">${svg(IC.card)}</div><label>Merk HP<input name="merk" required list="merk" placeholder="Contoh: Samsung, Xiaomi..."></label></div>
+  <div class="fld"><div class="ic">${svg(IC.cal)}</div><label>Tanggal masuk (kosongkan = hari ini)<input name="masuk" type="date" lang="en-US"></label></div>
   <label>Foto kondisi HP (depan, belakang, lecet/retak)<input id="fotoTerima" type="file" accept="image/*" multiple></label>
   <datalist id="merk">${['Samsung','Xiaomi','Oppo','Vivo','Realme','Infinix','iPhone'].map(m=>`<option>${m}`).join('')}</datalist>
   <div class="fld"><div class="ic">${svg(IC.phone)}</div><label>Tipe HP<input name="tipe" required placeholder="Contoh: Galaxy A15..."></label></div>
@@ -819,14 +848,14 @@ function render(){document.body.classList.remove('auth');
  footer(tab=='Terima'?'terima':null)}
 async function infoToko(){const{data:d,error}=await db.from('info_toko').select('*').eq('id',1).maybeSingle();
  if(tab!='Harga'||$('#infoToko'))return;
- $('#app').insertAdjacentHTML('beforeend',`<section class="panel" id="infoToko"><div class="ph sm"><b>Info toko (untuk chat konsultasi)</b></div><div class="pb">${error?'<p>Jalankan info-toko.sql di Supabase dulu.</p>':`<form onsubmit="simpanInfo(event)"><label>Alamat<input name="alamat" value="${e(d?.alamat||'')}"></label><label>Jam buka<input name="jam" value="${e(d?.jam||'')}" placeholder="Senin-Sabtu 08.00-21.00"></label><label>Link Google Maps<input name="maps" type="url" value="${e(d?.maps||'')}"></label><button>Simpan info toko</button></form>`}</div></section>`)}
+ $('#app').insertAdjacentHTML('beforeend',`<section class="panel" id="infoToko"><div class="ph sm"><b>Info toko (untuk chat konsultasi)</b></div><div class="pb">${error?'<p>Jalankan info-toko.sql di Supabase dulu.</p>':`<form onsubmit="simpanInfo(event)"><label>Alamat<input name="alamat" value="${e(d?.alamat||'')}"></label><label>Jam buka<input name="jam" value="${e(d?.jam||'')}" placeholder="Senin-Sabtu 08.00-21.00"></label><label>Link Google Maps<input name="maps" type="url" value="${e(d?.maps||'')}"></label><button>Simpan info toko</button></form>`}</div></section>`);ttdAdminPanel()}
 async function simpanInfo(ev){ev.preventDefault();const{error}=await db.from('info_toko').upsert({id:1,...data(ev.target)});error?popup('Gagal',error.message):popup('Tersimpan','Info toko sudah diperbarui.')}
 async function login(ev){ev.preventDefault();const d=data(ev.target),btn=ev.target.querySelector('button'),teks=btn.querySelector('span');
  const u=d.user.trim().toLowerCase().split('@')[0];if(!['azzam','teknisi'].includes(u))return popup('Gagal masuk','User atau password Anda salah.');
  if(btn.disabled)return;btn.disabled=true;teks.textContent='Memuat...';
  const{error}=await db.auth.signInWithPassword({email:u+'@azzamcell.app',password:d.password});
  if(error){btn.disabled=false;teks.textContent='Masuk';popup('Gagal masuk',error.message=='Invalid login credentials'?'Password salah, atau akun Anda belum dibuat di Supabase.':error.message);return}
- load()}
+ $('#app').innerHTML=skel();load()}
 function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('#notaBox').innerHTML='';$('#app').style.maxWidth=LEBAR.Login+'px';
  $('#app').innerHTML=`<form class="panel login" onsubmit="login(event)"><div class="ph"><span class="phi">${svg(IC.lock)}</span><b>Login Sistem</b></div>
  <div class="pb">
@@ -837,6 +866,6 @@ function vLogin(){document.body.classList.add('auth');$('#nav').innerHTML='';$('
  footer('login')}
 /* form login langsung tampil; jika ada sesi tersimpan, tampilkan 'Memuat...' sambil cek sesi */
 let adaSesi=false;try{adaSesi=Object.keys(localStorage).some(k=>k.startsWith('sb-')&&k.endsWith('-auth-token'))}catch(_){}
-if(!adaSesi)vLogin();else $('#app').innerHTML='<p style="text-align:center;padding:40px">Memuat...</p>';
+if(!adaSesi)vLogin();else $('#app').innerHTML=skel();
 db.auth.getSession().then(({data:d})=>d.session?load():vLogin());
 </script></body></html>
