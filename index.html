@@ -739,20 +739,24 @@ function nota(id){
  ${PB.filter(p=>p.metode=='Transfer'&&G.some(x=>x.id==p.servis_id)).reverse().map(p=>`<p class="bilang">Transfer ${rp(p.jumlah)}, tanggal ${tgl(p.tanggal)}</p>`).join('')}
  <p class="ket">${selesai?G.map(x=>(G.length>1?'<b>'+e(x.merk+' '+x.tipe+' - '+x.jenis)+':</b> ':'')+(x.status=='Return'?'HP dikembalikan kepada pelanggan. '+e(x.alasan):teksGaransi(x))).join('<br>'):'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
  <div class="ttd" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px"><div style="text-align:center"><small>Pelanggan</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${ttdK?`<img alt="" src="${ttdK}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>${e(s.nama)}</b></div></div><div style="text-align:center"><small>Teknisi</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0;position:relative"><img class="stempel" alt="" src="stempel.png">${INFO.ttd_admin?`<img alt="" src="${INFO.ttd_admin}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>Azzam Cell</b></div></div></div>
- <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><button onclick="simpanJpg()">Simpan JPG</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div><div id="ttdKonsumen" class="noprint"></div></div>`;
+ <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><button onclick="simpanJpg()">Kirim WA (gambar)</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div><div id="ttdKonsumen" class="noprint"></div></div>`;
  $('#nota').scrollIntoView();
  const idG=G.map(x=>x.id);
  if(selesai&&!ttdK)padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',simpanTtdK(idG,s.id));
  if(selesai&&ttdK)$('#ttdKonsumen').innerHTML=`<div class="acts"><button class="alt" onclick="ubahTtdK(${s.id})">Ubah tanda tangan</button><button class="del" onclick="hapusTtdK(${s.id})">Hapus tanda tangan</button></div>`}
 /* tanda tangan konsumen: simpan, ubah, hapus (berlaku untuk seluruh satu nota) */
-/* simpan kwitansi sebagai gambar JPG (tombol dan kolom tanda tangan tidak ikut) */
+/* unduh file gambar (cadangan jika HP tidak bisa membagikan file) */
+function unduhJpg(b,nama){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+/* kirim kwitansi sebagai gambar lewat menu bagikan HP (WhatsApp); tanpa dukungan, otomatis diunduh (tombol dan kolom tanda tangan tidak ikut) */
 async function simpanJpg(){const el=document.getElementById('nota');if(!el)return;
  if(typeof html2canvas!=='function')return popup('Belum bisa','Fitur gambar belum termuat. Periksa koneksi lalu coba lagi.');
  const sembunyi=[...el.querySelectorAll('.noprint')];sembunyi.forEach(x=>x.style.display='none');
  try{const c=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
   const nomor=(el.querySelector('.judul b')?.textContent||'kwitansi').replace(/[^A-Za-z0-9]+/g,'-');
   const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`Kwitansi-${nomor}.jpg`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  const nama=`Kwitansi-${nomor}.jpg`,file=new File([b],nama,{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nama})}catch(err){if(err.name!=='AbortError')unduhJpg(b,nama)}}
+  else unduhJpg(b,nama)
  }catch(err){popup('Gagal',err.message)}finally{sembunyi.forEach(x=>x.style.display='')}}
 function simpanTtdK(ids,id){return async url=>{const{error}=await db.from('servis').update({ttd_konsumen:url}).in('id',ids);if(error)return popup('Gagal',error.message);S.forEach(x=>{if(ids.includes(x.id))x.ttd_konsumen=url});nota(id);popup('Tersimpan','Tanda tangan konsumen sudah disimpan.')}}
 function ubahTtdK(id){const ids=satuNota(S.find(x=>x.id==id)).map(x=>x.id);padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',simpanTtdK(ids,id))}
