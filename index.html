@@ -672,13 +672,14 @@ function edit(id){
  <label>Cari sparepart<input placeholder="Ketik nama sparepart..." oninput="this.form.part.innerHTML=opsiPart(this.value)"></label>
  <label>Sparepart dari daftar harga<select name="part" data-jenis="${e(s.jenis)}" data-merk="${e(s.merk)}" data-tipe="${e(s.tipe)}" onchange="isiHarga(this)">${opsiPart('')}</select></label>
  ${inp('modal','Modal sparepart terpakai',`class="uang" type="text" inputmode="numeric" value="${titik(s.modal)}"`)}${inp('dibayar','Dibayar konsumen',`class="uang" type="text" inputmode="numeric" value="${titik(s.dibayar)}"`)}${inp('persen','Maintenance alat (%)',`type="number" min="0" max="100" value="${s.persen}"`)}${inp('alasan','Alasan jika tidak bisa diperbaiki',`value="${e(s.alasan)}"`)}<button>Simpan update</button></form>`}
-/* ATURAN HARGA: untung = UP% dari modal, tetapi tidak kurang dari jasa minimum per jenis kerusakan */
-const UP=70,JASA_MIN={'LCD / Layar':50000,'Baterai':30000,'Konektor cas':35000,'Software':30000,'Mati total':75000,'Kena air':50000,'Lainnya':25000};
+/* ATURAN HARGA: harga asli + tambahan */
 /* iPhone: tambahan 90% (seri 16 ke atas 95%), dengan batas minimal dan maksimal rupiah */
-const IP={up:90,upBaru:95,min:75000,maks:350000,maksBaru:450000},IP_BARU=/(^|\D)1[6-9](\D|$)|\bair\b/i;
-const hargaJual=(modal,jenis,merk='',tipe='')=>{const jasa=JASA_MIN[jenis]??JASA_MIN['Lainnya'];
- if(!/iphone|apple/i.test(merk))return Math.max(Math.round(modal*(100+UP)/100),modal+jasa);
- const baru=IP_BARU.test(tipe),tambah=Math.min(baru?IP.maksBaru:IP.maks,Math.max(IP.min,modal*(baru?IP.upBaru:IP.up)/100));
+const IP={up:90,upBaru:95,min:100000,maks:350000,maksBaru:450000},IP_BARU=/(^|\D)1[6-9](\D|$)|\bair\b/i;
+/* selain iPhone: [batas atas harga asli, tambahan] */
+const TINGKAT=[[100000,100000],[300000,140000],[500000,175000],[1000000,250000],[Infinity,350000]];
+const hargaJual=(modal,jenis,merk='',tipe='')=>{let tambah;
+ if(/iphone|apple/i.test(merk)){const baru=IP_BARU.test(tipe);tambah=Math.min(baru?IP.maksBaru:IP.maks,Math.max(IP.min,modal*(baru?IP.upBaru:IP.up)/100))}
+ else tambah=TINGKAT.find(t=>modal<t[0])[1];
  return Math.ceil((modal+tambah)/5000)*5000};
 function isiHarga(el){if(!el.value)return;const h=+el.value;el.form.modal.value=titik(h);el.form.dibayar.value=titik(hargaJual(h,el.dataset.jenis,el.dataset.merk,el.dataset.tipe));
  const o=el.selectedOptions[0];el.form.partNama.value=o.dataset.nama;el.form.partToko.value=o.dataset.toko}
