@@ -71,7 +71,7 @@ async function tampilUlasan(){try{const{data:r}=await db.from('ulasan_ringkas').
  const{data:t}=await db.from('ulasan_terbaru').select('bintang,komentar');
  (t||[]).slice(0,3).filter(u=>u.komentar).forEach(u=>pesan(`“${u.komentar}” ${'★'.repeat(u.bintang)}`))}catch(_){}}
 function pilihan(l){const p=document.getElementById('pilihan');p.innerHTML='';l.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;p.append(b)})}
-function wa(){if(!WA_TOKO)return;const p=document.getElementById('pilihan');const a=document.createElement('a');a.className='btn';a.target='_blank';a.textContent='Lanjut ke WhatsApp';a.href='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`Halo Azzam Cell, saya mau servis ${tipe||'HP'}${keluhan?', keluhan: '+keluhan:''}.`);p.prepend(a)}
+function wa(){if(!WA_TOKO)return;const p=document.getElementById('pilihan');const a=document.createElement('a');a.className='btn';a.target='_blank';a.textContent='Lanjut ke WhatsApp';a.href='https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`${salamWaktu()} Azzam Cell, saya mau servis ${tipe||'HP'}${keluhan?', keluhan: '+keluhan:''}.`);p.prepend(a)}
 async function balas(t){
  const q=t.toLowerCase(),baru=cariTipe(q,keluhan&&!tipe),kel=(POLA.find(p=>p[1].test(q))||[])[0];
  if(/status|nota|sudah (jadi|selesai)|udah (jadi|beres)/.test(q))return cekStatus();
@@ -111,8 +111,12 @@ async function jawab(){let opsi=[];pilihan([]);const x=K[keluhan];await bot(x.in
   }catch(_){h='Maaf Kak, harga belum bisa dicek sekarang. Coba tanyakan lewat WhatsApp ya.'}}
  await bot(h+'\n\n'+x.g+'\nHarga pasti setelah HP diperiksa. Ada lagi yang mau ditanyakan?');
  pilihan([['Tanya HP lain',mulai],['Cek status servis',cekStatus]]);
- opsi.forEach((d,i)=>tautan(`Pilih ${i+1}: ${d.nama} (${rp(+d.harga)})`,'https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`Halo Azzam Cell, saya pilih ${d.nama} untuk HP ${tipe}. Perkiraan harga ${rp(+d.harga)}.`)));wa()}
+ opsi.forEach((d,i)=>tautan(`Pilih ${i+1}: ${d.nama} (${rp(+d.harga)})`,'https://wa.me/'+WA_TOKO+'?text='+encodeURIComponent(`${salamWaktu()} Azzam Cell, saya pilih ${d.nama} untuk HP ${tipe}. Perkiraan harga ${rp(+d.harga)}.`)));wa()}
 const tgl=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+/* salam mengikuti jam WIB; tautan WhatsApp diperbarui lagi tepat saat ditekan */
+function salamWaktu(d=new Date()){const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',hourCycle:'h23'}).format(d);
+ return'Selamat '+(h>=4&&h<11?'pagi':h>=11&&h<15?'siang':h>=15&&h<18?'sore':'malam')}
+document.addEventListener('click',ev=>{const a=ev.target.closest?.('a[href*="wa.me"]');if(a)a.href=a.href.replace(/Selamat%20(pagi|siang|sore|malam)/,encodeURIComponent(salamWaktu()))},true);
 function salam(s,nama){
  const ket={Diterima:'HP sudah kami terima dan menunggu giliran pengerjaan.',Proses:'HP sedang kami kerjakan.'+(s.progres?' Tahap saat ini: '+s.progres+'.':''),Berhasil:'Alhamdulillah, HP sudah selesai diperbaiki.'+(s.diambil?'':' Silakan diambil di toko kami.'),Return:'Mohon maaf, HP belum dapat kami perbaiki.'+(s.diambil?'':' HP sudah dapat diambil kembali.')}[s.status]||'Status: '+s.status;
  return `Yth. Bapak/Ibu${nama?' '+nama:''},\n\nBerikut informasi servis HP ${s.perangkat}:\n${ket}\n\nTanggal masuk: ${tgl(s.masuk)}${s.selesai?'\nTanggal selesai: '+tgl(s.selesai):''}${s.diambil?'\nSudah diambil: '+tgl(s.diambil):''}\n\nTerima kasih atas kepercayaan Bapak/Ibu kepada Azzam Cell.`}

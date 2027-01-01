@@ -603,10 +603,14 @@ function kas(){const l=PB.filter(p=>p.tanggal==tglKas),j=m=>l.filter(p=>p.metode
  <div class="row"><span>Tunai (cocokkan dengan laci)</span><b>${rp(j('Tunai'))}</b></div><div class="row"><span>Transfer</span><b>${rp(j('Transfer'))}</b></div></div></section>
  <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span><b>Belum lunas (${utang.length})</b></div><div class="pb">${utang.length?utang.map(s=>`<div class="row"><span>${no(s)} · ${e(s.nama)}</span><b>${rp(sisa(s))}</b></div>`).join(''):'Semua servis yang selesai sudah lunas.'}</div></section>`}
 const LINK_CEK='https://aplikasi2026.github.io/Azzam-Cell/konsultasi.html';
+/* salam mengikuti jam WIB; tautan WhatsApp diperbarui lagi tepat saat ditekan */
+function salamWaktu(d=new Date()){const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',hourCycle:'h23'}).format(d);
+ return'Selamat '+(h>=4&&h<11?'pagi':h>=11&&h<15?'siang':h>=15&&h<18?'sore':'malam')}
+document.addEventListener('click',ev=>{const a=ev.target.closest?.('a[href*="wa.me"]');if(a)a.href=a.href.replace(/Selamat%20(pagi|siang|sore|malam)/,encodeURIComponent(salamWaktu()))},true);
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
  const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${teksGaransi(s)}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
- return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan angka nomor nota di atas dan nama ${s.nama}.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
+ return `https://wa.me/${hp}?text=`+encodeURIComponent(`${salamWaktu()} Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan angka nomor nota di atas dan nama ${s.nama}.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
 /* kartu garansi siap cetak, dibuka di jendela baru */
 function kartuGaransi(id){const s=S.find(x=>x.id==id),lama=hariGaransi(s),mulai=s.diambil||s.selesai;
  if(s.status!='Berhasil'||!mulai)return popup('Belum bisa','Kartu garansi hanya untuk servis yang sudah berhasil dan diambil.');
@@ -656,7 +660,7 @@ async function daftarTanya(){const box=$('#tanyaBox');if(!box)return;
  if(error){box.innerHTML='<p>Pertanyaan belum bisa dimuat.</p>';return}
  const g=new Map();d.forEach(r=>{if(!g.has(r.sesi))g.set(r.sesi,[]);g.get(r.sesi).unshift(r)});
  box.innerHTML=[...g].map(([sesi,l])=>{const k=l.find(r=>r.wa),hp=k?k.wa.replace(/\D/g,'').replace(/^0/,'62'):'',
-  t=k?`Halo Kak ${k.nama}, kami dari Azzam Cell Harjamukti. Mengenai pertanyaan Kakak: "${l.map(r=>r.pesan).join('; ')}". Boleh kami tahu tipe HP dan kerusakannya lebih lengkap?`:'';
+  t=k?`${salamWaktu()} Kak ${k.nama}, kami dari Azzam Cell Harjamukti. Mengenai pertanyaan Kakak: "${l.map(r=>r.pesan).join('; ')}". Boleh kami tahu tipe HP dan kerusakannya lebih lengkap?`:'';
   return `<div class="card"><b>${k?e(k.nama)+' · '+e(k.wa):'Pengunjung (tanpa nomor WA)'}</b>${l.map(r=>`<div>${new Date(r.waktu).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}: ${e(r.pesan)}</div>`).join('')}<div class="acts">${k?`<a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Follow up via WhatsApp</a>`:''}<button class="alt" onclick="hapusTanya('${e(sesi)}')">Selesai / hapus</button></div></div>`}).join('')||'<p>Belum ada pertanyaan.</p>'}
 async function hapusTanya(sesi){if(!await popup('Hapus pertanyaan?','Pertanyaan ini akan dihapus dari daftar.',true))return;
  const{error}=await db.from('konsultasi').delete().eq('sesi',sesi);if(error)return popup('Gagal',error.message);daftarTanya()}
@@ -928,7 +932,7 @@ function footer(k){const f=$('#ftr');
   :`<span class="ft-t plain">${x.t}<i>|</i>${x.s}</span>`}
 /* cari, garansi, pengingat ambil, foto */
 /* garansi 3 hari; servis yang selesai sebelum BERLAKU tetap memakai lama garansi yang sudah dijanjikan */
-const BERLAKU='2027-01-02',HARI_LAMA={'LCD / Layar':7,'Baterai':30,'Konektor cas':14,'Software':3,'Mati total':7,'Lainnya':7};
+const BERLAKU='2027-01-01',HARI_LAMA={'LCD / Layar':7,'Baterai':30,'Konektor cas':14,'Software':3,'Mati total':7,'Lainnya':7};
 const HARI_GARANSI=Object.fromEntries(Object.keys(HARI_LAMA).map(k=>[k,3]));
 const janjiLama=s=>s.selesai&&String(s.selesai).slice(0,10)<BERLAKU;
 const hariGaransi=s=>(janjiLama(s)?HARI_LAMA:HARI_GARANSI)[s.jenis]||0;
@@ -948,7 +952,7 @@ function daftarServis(){const f=S.filter(s=>cocok(s,cariS));
  $('#daftarServis').innerHTML=riwayatPelanggan(f)+['Diterima','Proses','Berhasil','Return'].map(st=>{const l=f.filter(s=>s.status==st);return `<h3>${st} (${l.length})</h3>`+l.map(kartu).join('')}).join('')}
 function pengingat(){const l=belumAmbil();if(TEKNISI||!l.length)return '';
  return `<h3>HP selesai, belum diambil (${l.length})</h3>`+l.map(s=>{const hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62'),
-  t=`Halo Bapak/Ibu ${s.nama}, kami dari Azzam Cell Harjamukti. Sekadar mengingatkan, HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'sudah dapat diambil kembali':'sudah selesai diperbaiki'} sejak ${lewat(s.selesai)?lewat(s.selesai)+' hari yang lalu':'hari ini'}. Mohon berkenan mengambilnya saat ada waktu. Terima kasih.`;
+  t=`${salamWaktu()} Bapak/Ibu ${s.nama}, kami dari Azzam Cell Harjamukti. Sekadar mengingatkan, HP ${s.merk} ${s.tipe} (nota ${no(s)}) ${s.status=='Return'?'sudah dapat diambil kembali':'sudah selesai diperbaiki'} sejak ${lewat(s.selesai)?lewat(s.selesai)+' hari yang lalu':'hari ini'}. Mohon berkenan mengambilnya saat ada waktu. Terima kasih.`;
   return `<div class="card"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><div>${no(s)} · ${lewat(s.selesai)} hari</div><div class="acts"><a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Ingatkan via WhatsApp</a><button class="alt" onclick="diambil(${s.id})">Sudah diambil</button></div></div>`}).join('')}
 async function diambil(id){const d=await run(db.from('servis').update({diambil:hari()}).eq('id',id).select());
  if(!d.length)return popup('Gagal','Data tidak tersimpan.');await load()}
