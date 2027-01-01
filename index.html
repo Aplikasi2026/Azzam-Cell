@@ -418,15 +418,16 @@ const db=supabase.createClient(URL_DB,KEY);
 const GARANSI={'LCD / Layar':'Garansi 7 hari. Tidak berlaku jika pecah, tertekan, atau kena air.','Baterai':'Garansi 30 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.','Konektor cas':'Garansi 14 hari. Tidak berlaku jika kemasukan air atau patah.','Software':'Garansi 3 hari. Data hasil reset tidak dapat dijamin.','Mati total':'Garansi 7 hari untuk kerusakan yang sama.','Kena air':'Tanpa garansi karena korosi dapat muncul kembali.','Lainnya':'Garansi 7 hari untuk bagian yang diperbaiki.'};
 const PROGRES=['Sedang dicek','Menunggu sparepart','Proses bongkar','Proses perekatan lem pada LCD','Proses solder','Proses instal software','Uji coba fungsi'];
 let S=[],B=[],P=[],bulan=hari().slice(0,7),cari='';
-const TABS=['Terima','Servis','Harga','Keuangan'];
+const TABS=['Terima','Servis','Harga','Keuangan','Ulasan'];
 let tab='Terima';
 try{const t=localStorage.getItem('azzam_tab');if(TABS.includes(t))tab=t}catch(_){}
-const LEBAR={Terima:800,Servis:1090,Harga:1020,Keuangan:915,Login:561};
+const LEBAR={Terima:800,Servis:1090,Harga:1020,Keuangan:915,Ulasan:900,Login:561};
 const FT={terima:{t:'© 2026 Azzam Cell Harjamukti',s:'Pelayanan Cepat, Harga Bersahabat'},login:{t:'© 2026 Azzam Cell Harjamukti',s:'Solusi Digital untuk Masa Depan Anda'}};
 const FTI={store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5l1.6-5h13.8l1.6 5z"/><path d="M4.5 9.5V20h15V9.5"/><path d="M9.5 20v-5.5h5V20"/><path d="M3.5 9.5c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6c0 1.6 1.3 2.6 2.9 2.6s2.9-1 2.9-2.6"/></svg>',shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',bars:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="14" width="3.5" height="7" rx="1"/><rect x="8.5" y="10" width="3.5" height="11" rx="1"/><rect x="14" y="6" width="3.5" height="15" rx="1"/><rect x="19.5" y="2" width="3.5" height="19" rx="1"/></svg>'};
 const $=s=>document.querySelector(s);
 const F='fill="currentColor" stroke="none"';
 const IC={
+ Ulasan:`<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" ${F}/>`,
  user:`<circle cx="12" cy="8" r="4.2" ${F}/><path d="M3.8 21.2c.3-4.6 3.8-7.4 8.2-7.4s7.9 2.8 8.2 7.4z" ${F}/>`,
  wa:`<path d="M3.5 20.5l1.2-4.1A8.6 8.6 0 1 1 8 19.3z" stroke-width="2"/><path d="M9 7.8c.2 3.3 2.9 6 6.2 6.2l1-1.3-1.9-.9-.8.9c-1.1-.5-2.1-1.5-2.6-2.6l.9-.8-.9-1.9z" ${F}/>`,
  card:`<rect x="2.5" y="5" width="19" height="14" rx="2.5" ${F}/><path d="M2.5 9.5h19" stroke="#e7f0ff" stroke-width="2.2"/>`,
@@ -597,6 +598,16 @@ function ttdAdminPanel(){if(tab!='Harga'||$('#ttdAdmin'))return;
 async function simpanTtd(url){const{error}=await db.from('info_toko').upsert({id:1,ttd_admin:url});if(error)throw error;INFO={...INFO,ttd_admin:url};popup('Tersimpan','Tanda tangan Azzam Cell sudah disimpan.');$('#ttdAdmin')?.remove();ttdAdminPanel()}
 async function simpanTtdAdmin(input){const f=input.files[0];if(!f)return;
  try{await simpanTtd(await gambarKecil(f,400))}catch(err){popup('Gagal',err.message||'Gambar tidak bisa diproses.')}}
+/* daftar ulasan pelanggan (menu Ulasan, hanya untuk admin yang sudah login) */
+async function daftarUlasan(){const box=$('#ulasanBox');if(!box)return;
+ const{data,error}=await db.from('ulasan').select('*').order('created_at',{ascending:false});
+ if(error){box.innerHTML=`<p>Gagal memuat ulasan: ${e(error.message)}</p>`;return}
+ if(!data||!data.length){box.innerHTML='<p>Belum ada ulasan dari pelanggan.</p>';return}
+ const rata=data.reduce((t,u)=>t+u.bintang,0)/data.length;
+ box.innerHTML=`<p><b>Rata-rata ${rata.toFixed(1)} dari 5</b> · ${data.length} ulasan</p>`+data.map(u=>{const s=S.find(x=>x.id==u.servis_id);
+  return `<div style="border-bottom:1px solid #e3eaf6;padding:10px 0"><div><b>${'★'.repeat(u.bintang)}${'☆'.repeat(5-u.bintang)}</b> · ${new Date(u.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</div>`+
+  `<div>${s?`${no(s)} · ${e(s.nama)} · ${e(s.wa)} · ${e(s.merk)} ${e(s.tipe)}`:'Nota tidak ditemukan'}</div>`+
+  (u.komentar?`<div>“${e(u.komentar)}”</div>`:'<div style="color:#6b7790">(tanpa komentar)</div>')+`</div>`}).join('')}
 function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
  return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
@@ -681,6 +692,7 @@ Harga:()=>`<form class="panel" onsubmit="tambah(event,'pembelian')">
  <input id="fileImpor" type="file" accept=".xlsx,.xls,.csv" hidden onchange="impor(this)"><p id="status" role="status"></p></div></section>
  <section class="panel"><div class="srow"><div class="cirb">${svg(IC.list)}</div><div class="sbox"><label>Cari barang<span class="sin">${svg(IC.search)}<input name="c" value="${e(cari)}" placeholder="Cari barang..." oninput="cari=this.value;tampil=50;daftar()"></span></label></div></div></section>
  <div id="daftar"></div>`,
+Ulasan:()=>`<section class="panel"><div class="ph"><span class="phi">${svg(IC.Ulasan)}</span><b>Ulasan Pelanggan</b><i class="sl"></i></div><div class="pb" id="ulasanBox"><p>Memuat...</p></div></section>`,
 Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(p=>p.tanggal.startsWith(bulan)),j=(a,f)=>a.reduce((t,v)=>t+ +f(v),0);
  const u=j(l,s=>bagi(s).untung),k=j(x.filter(p=>!dariAlat(p)),p=>p.nominal);
  /* saldo maintenance: akumulasi semua bulan sampai bulan yang dipilih */
@@ -842,10 +854,10 @@ async function lihatFoto(id){const box=$('#f'+id),st=db.storage.from('foto');
 function render(){document.body.classList.remove('auth');
  if(TEKNISI)tab='Servis';
  try{if(!TEKNISI)localStorage.setItem('azzam_tab',tab)}catch(_){}
- $('#nav').innerHTML=Object.keys(V).filter(k=>!TEKNISI||k=='Servis').map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
+ $('#nav').innerHTML=TABS.filter(k=>!TEKNISI||k=='Servis').map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';$('#notaBox').innerHTML='';render()">${ikon(k)}<span>${k}</span></button>`).join('')+`<button onclick="db.auth.signOut().then(()=>location.reload())">${ikon('Keluar')}<span>Keluar</span></button>`;
  $('#app').style.maxWidth=LEBAR[tab]+'px';
  $('#app').innerHTML=V[tab]();
- if(tab=='Harga'){daftar();infoToko()}if(tab=='Servis')daftarServis();
+ if(tab=='Harga'){daftar();infoToko()}if(tab=='Servis')daftarServis();if(tab=='Ulasan')daftarUlasan();
  footer(tab=='Terima'?'terima':null)}
 async function infoToko(){const{data:d,error}=await db.from('info_toko').select('*').eq('id',1).maybeSingle();
  if(tab!='Harga'||$('#infoToko'))return;
