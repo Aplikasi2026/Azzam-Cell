@@ -2,6 +2,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0a2a6e;--blue:#0b57d0;--ink:#0a2a66;--line:#c6d9f5;--tile:#e7f0ff}
@@ -739,7 +740,7 @@ function nota(id){
  ${PB.filter(p=>p.metode=='Transfer'&&G.some(x=>x.id==p.servis_id)).reverse().map(p=>`<p class="bilang">Transfer ${rp(p.jumlah)}, tanggal ${tgl(p.tanggal)}</p>`).join('')}
  <p class="ket">${selesai?G.map(x=>(G.length>1?'<b>'+e(x.merk+' '+x.tipe+' - '+x.jenis)+':</b> ':'')+(x.status=='Return'?'HP dikembalikan kepada pelanggan. '+e(x.alasan):teksGaransi(x))).join('<br>'):'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
  <div class="ttd" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px"><div style="text-align:center"><small>Pelanggan</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${ttdK?`<img alt="" src="${ttdK}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>${e(s.nama)}</b></div></div><div style="text-align:center"><small>Teknisi</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0;position:relative"><img class="stempel" alt="" src="stempel.png">${INFO.ttd_admin?`<img alt="" src="${INFO.ttd_admin}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>Azzam Cell</b></div></div></div>
- <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><button onclick="simpanJpg()">Kirim WA (gambar)</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div><div id="ttdKonsumen" class="noprint"></div></div>`;
+ <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><button onclick="kirimWaGambar(${s.id})">Kirim WA (gambar)</button><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div><div id="ttdKonsumen" class="noprint"></div></div>`;
  $('#nota').scrollIntoView();
  const idG=G.map(x=>x.id);
  if(selesai&&!ttdK)padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',simpanTtdK(idG,s.id));
@@ -747,17 +748,19 @@ function nota(id){
 /* tanda tangan konsumen: simpan, ubah, hapus (berlaku untuk seluruh satu nota) */
 /* unduh file gambar (cadangan jika HP tidak bisa membagikan file) */
 function unduhJpg(b,nama){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-/* kirim kwitansi sebagai gambar lewat menu bagikan HP (WhatsApp); tanpa dukungan, otomatis diunduh (tombol dan kolom tanda tangan tidak ikut) */
-async function simpanJpg(){const el=document.getElementById('nota');if(!el)return;
+/* kirim kwitansi: gambar diunduh otomatis, lalu chat WhatsApp pelanggan langsung terbuka dengan teks otomatis (tombol dan kolom tanda tangan tidak ikut) */
+async function kirimWaGambar(id){const s=S.find(x=>x.id==id),el=document.getElementById('nota');if(!el||!s)return;
  if(typeof html2canvas!=='function')return popup('Belum bisa','Fitur gambar belum termuat. Periksa koneksi lalu coba lagi.');
+ const jendela=window.open('about:blank','_blank');
  const sembunyi=[...el.querySelectorAll('.noprint')];sembunyi.forEach(x=>x.style.display='none');
  try{const c=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
   const nomor=(el.querySelector('.judul b')?.textContent||'kwitansi').replace(/[^A-Za-z0-9]+/g,'-');
   const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));
-  const nama=`Kwitansi-${nomor}.jpg`,file=new File([b],nama,{type:'image/jpeg'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nama})}catch(err){if(err.name!=='AbortError')unduhJpg(b,nama)}}
-  else unduhJpg(b,nama)
- }catch(err){popup('Gagal',err.message)}finally{sembunyi.forEach(x=>x.style.display='')}}
+  unduhJpg(b,`Kwitansi-${nomor}.jpg`);
+  if(jendela)jendela.location.href=wa(s);
+  else popup('Pop-up diblokir','Gambar sudah diunduh. Izinkan pop-up lalu tekan tombol lagi untuk membuka chat WhatsApp.');
+ }catch(err){jendela?.close();popup('Gagal',err.message)}
+ finally{sembunyi.forEach(x=>x.style.display='')}}
 function simpanTtdK(ids,id){return async url=>{const{error}=await db.from('servis').update({ttd_konsumen:url}).in('id',ids);if(error)return popup('Gagal',error.message);S.forEach(x=>{if(ids.includes(x.id))x.ttd_konsumen=url});nota(id);popup('Tersimpan','Tanda tangan konsumen sudah disimpan.')}}
 function ubahTtdK(id){const ids=satuNota(S.find(x=>x.id==id)).map(x=>x.id);padTtd($('#ttdKonsumen'),'Tanda tangan konsumen (saat HP diambil/dikembalikan)',simpanTtdK(ids,id))}
 async function hapusTtdK(id){const ids=satuNota(S.find(x=>x.id==id)).map(x=>x.id);if(!await popup('Hapus tanda tangan?','Tanda tangan konsumen akan dihapus dari kwitansi.',true))return;const{error}=await db.from('servis').update({ttd_konsumen:null}).in('id',ids);if(error)return popup('Gagal',error.message);S.forEach(x=>{if(ids.includes(x.id))x.ttd_konsumen=null});nota(id);popup('Terhapus','Tanda tangan konsumen sudah dihapus.')}
@@ -892,7 +895,7 @@ Keuangan:()=>{const l=S.filter(s=>(s.selesai||'').startsWith(bulan)),x=P.filter(
  <section class="panel"><div class="ph sm"><span class="phi">${svg(IC.list)}</span></div>
  <div class="sumwrap">${baris.map(([a,b,ik])=>`<div class="sumrow"><span>${svg(IC[ik])}</span><span class="lbl">${a}</span><span class="val">${rp(b)}</span></div>`).join('')}
  <button class="btnlite" onclick="csv()">${svg(IC.dl)}<span>Ekspor CSV servis</span></button>
- <button class="btnlite" onclick="cadangkan()">${svg(IC.dl)}<span>Cadangkan semua data</span></button><p>${infoCadangan()}</p></div></section><section class="panel"><div class="ph sm"><span class="phi">${svg(IC.trend)}</span><b>Total seluruh waktu</b></div><div class="sumwrap">${total.map(([a,b,ik])=>`<div class="sumrow"><span>${svg(IC[ik])}</span><span class="lbl">${a}</span><span class="val">${rp(b)}</span></div>`).join('')}</div></section>${kas()}${laporan()}
+ <button class="btnlite" onclick="cadangkan()">${svg(IC.dl)}<span>Cadangkan semua data</span></button><button class="btnlite" onclick="cadangkanZip(this)">${svg(IC.dl)}<span>Cadangan lengkap (ZIP)</span></button><p>${infoCadangan()}</p></div></section><section class="panel"><div class="ph sm"><span class="phi">${svg(IC.trend)}</span><b>Total seluruh waktu</b></div><div class="sumwrap">${total.map(([a,b,ik])=>`<div class="sumrow"><span>${svg(IC[ik])}</span><span class="lbl">${a}</span><span class="val">${rp(b)}</span></div>`).join('')}</div></section>${kas()}${laporan()}
  <form class="panel" onsubmit="tambah(event,'pengeluaran')"><div class="ph"><span class="phi">${svg(IC.calc)}</span><b>Pengeluaran (belanja alat, listrik, dll.)</b></div>
  <div class="pb pbcol"><div class="fld lite"><span>${svg(IC.cart)}</span><input name="keterangan" required placeholder="Masukkan nama pengeluaran..." aria-label="Nama pengeluaran"></div>
  <div class="fld lite"><span>${svg(IC.wrench)}</span><select name="sumber" aria-label="Sumber dana"><option value="lain">Dari keuntungan</option><option value="maintenance">Dari saldo maintenance</option></select></div>
@@ -969,6 +972,28 @@ function cadangkan(){const wb=XLSX.utils.book_new();
  for(const[nama,data]of[['Servis',S],['Pembelian',B],['Pengeluaran',P],['Klaim',KL],['Pembayaran',PB]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),nama);
  XLSX.writeFile(wb,`cadangan-azzam-cell-${hari()}.xlsx`);
  try{localStorage.setItem(KUNCI_CADANGAN,Date.now())}catch(_){}render()}
+/* cadangan lengkap: semua tabel (JSON), gambar tanda tangan, dan foto servis, dalam satu file ZIP */
+const TABEL_CADANGAN=['servis','pembelian','pengeluaran','klaim','pembayaran','info_toko','konsultasi','ulasan','foto_link'];
+async function ambilSemua(t){let semua=[],dari=0;for(;;){const{data,error}=await db.from(t).select('*').range(dari,dari+999);if(error)throw error;semua=semua.concat(data||[]);if(!data||data.length<1000)return semua;dari+=1000}}
+async function cadangkanZip(tombol){
+ if(typeof JSZip!=='function')return popup('Belum bisa','Fitur cadangan belum termuat. Periksa koneksi lalu coba lagi.');
+ const teks=tombol?.textContent;if(tombol){tombol.disabled=true;tombol.textContent='Mencadangkan...'}
+ try{const zip=new JSZip(),tabel={};
+  for(const t of TABEL_CADANGAN){const baris=await ambilSemua(t);
+   for(const r of baris)for(const k of Object.keys(r)){const v=r[k];
+    if(typeof v==='string'&&v.startsWith('data:image')){const p=`gambar/${t}-${r.id??'x'}-${k}.png`;zip.file(p,await(await fetch(v)).blob());r[k]=p}}
+   tabel[t]=baris}
+  zip.file('data.json',JSON.stringify({dibuat:new Date().toISOString(),tabel},null,2));
+  const{data:folder,error:eL}=await db.storage.from('foto').list('',{limit:1000});if(eL)throw eL;
+  for(const f of (folder||[]).filter(x=>x.metadata==null&&x.name)){
+   const{data:berkas,error:eB}=await db.storage.from('foto').list(f.name,{limit:1000});if(eB)throw eB;
+   for(const b of (berkas||[]).filter(x=>x.metadata)){const{data:isi,error:eD}=await db.storage.from('foto').download(`${f.name}/${b.name}`);if(eD)throw eD;zip.file(`foto/${f.name}/${b.name}`,isi)}}
+  const hasil=await zip.generateAsync({type:'blob'});
+  unduhJpg(hasil,`cadangan-azzam-cell-${hari()}.zip`);
+  try{localStorage.setItem(KUNCI_CADANGAN,Date.now())}catch(_){}
+  render();
+ }catch(err){popup('Gagal',err.message)}
+ finally{if(tombol){tombol.disabled=false;tombol.textContent=teks}}}
 function enamBulan(){const[y,m]=bulan.split('-').map(Number);
  return[5,4,3,2,1,0].map(n=>{const d=new Date(y,m-1-n,1);return{kunci:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),nama:d.toLocaleDateString('id-ID',{month:'short',year:'2-digit'})}})}
 function laporan(){if(!bulan)return '';const bl=enamBulan();
