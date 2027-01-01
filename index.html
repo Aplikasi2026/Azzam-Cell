@@ -599,15 +599,28 @@ async function simpanTtd(url){const{error}=await db.from('info_toko').upsert({id
 async function simpanTtdAdmin(input){const f=input.files[0];if(!f)return;
  try{await simpanTtd(await gambarKecil(f,400))}catch(err){popup('Gagal',err.message||'Gambar tidak bisa diproses.')}}
 /* daftar ulasan pelanggan (menu Ulasan, hanya untuk admin yang sudah login) */
+const BINTANG_CSS=`<style>
+.bl{letter-spacing:2px;font-size:18px}
+.bl-terang{color:#e11d1d;text-shadow:0 0 6px #ff4d4d;animation:kedipTerang 1s infinite}
+.bl-redup{color:#e11d1d;animation:kedipRedup 1.6s infinite}
+.abu{color:#c9d1dc;font-size:18px;letter-spacing:2px}
+@keyframes kedipTerang{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes kedipRedup{0%,100%{opacity:.45}50%{opacity:.1}}
+</style>`;
+const bintangUlasan=n=>`<span class="bl ${n==5?'bl-terang':'bl-redup'}">${'★'.repeat(n)}</span><span class="abu">${'☆'.repeat(5-n)}</span>`;
 async function daftarUlasan(){const box=$('#ulasanBox');if(!box)return;
  const{data,error}=await db.from('ulasan').select('*').order('created_at',{ascending:false});
  if(error){box.innerHTML=`<p>Gagal memuat ulasan: ${e(error.message)}</p>`;return}
  if(!data||!data.length){box.innerHTML='<p>Belum ada ulasan dari pelanggan.</p>';return}
  const rata=data.reduce((t,u)=>t+u.bintang,0)/data.length;
- box.innerHTML=`<p><b>Rata-rata ${rata.toFixed(1)} dari 5</b> · ${data.length} ulasan</p>`+data.map(u=>{const s=S.find(x=>x.id==u.servis_id);
-  return `<div style="border-bottom:1px solid #e3eaf6;padding:10px 0"><div><b>${'★'.repeat(u.bintang)}${'☆'.repeat(5-u.bintang)}</b> · ${new Date(u.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</div>`+
+ box.innerHTML=BINTANG_CSS+`<p><b>Rata-rata ${rata.toFixed(1)} dari 5</b> · ${data.length} ulasan</p>`+data.map(u=>{const s=S.find(x=>x.id==u.servis_id);
+  return `<div style="border-bottom:1px solid #e3eaf6;padding:10px 0;display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div style="flex:1">`+
+  `<div>${bintangUlasan(u.bintang)} · ${new Date(u.created_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</div>`+
   `<div>${s?`${no(s)} · ${e(s.nama)} · ${e(s.wa)} · ${e(s.merk)} ${e(s.tipe)}`:'Nota tidak ditemukan'}</div>`+
-  (u.komentar?`<div>“${e(u.komentar)}”</div>`:'<div style="color:#6b7790">(tanpa komentar)</div>')+`</div>`}).join('')}
+  (u.komentar?`<div>“${e(u.komentar)}”</div>`:'<div style="color:#6b7790">(tanpa komentar)</div>')+`</div>`+
+  `<button class="alt" onclick="hapusUlasan(${u.id})">Hapus</button></div>`}).join('')}
+async function hapusUlasan(id){if(!confirm('Hapus ulasan ini?'))return;
+ const{error}=await db.from('ulasan').delete().eq('id',id);if(error)return popup('Gagal',error.message);daftarUlasan()}
 function terbilang(n){n=Math.floor(n);const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
  const t=x=>x<12?a[x]:x<20?t(x-10)+' belas':x<100?t(Math.floor(x/10))+' puluh '+t(x%10):x<200?'seratus '+t(x-100):x<1000?t(Math.floor(x/100))+' ratus '+t(x%100):x<2000?'seribu '+t(x-1000):x<1e6?t(Math.floor(x/1000))+' ribu '+t(x%1000):x<1e9?t(Math.floor(x/1e6))+' juta '+t(x%1e6):t(Math.floor(x/1e9))+' miliar '+t(x%1e9);
  return (n?t(n).replace(/\s+/g,' ').trim():'nol')+' rupiah'}
