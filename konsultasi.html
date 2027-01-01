@@ -53,7 +53,7 @@ const bot=t=>new Promise(r=>{const d=pesan('mengetik...');setTimeout(()=>{d.text
 function mulai(){tipe=keluhan='';chat.innerHTML='';
  aksi.innerHTML='<form style="display:flex;gap:8px;width:100%"><input required maxlength="200" placeholder="Ketik pesan..." aria-label="Pesan"><button>Kirim</button></form><div id="pilihan" style="display:flex;flex-wrap:wrap;gap:8px"></div>';
  aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const i=ev.target[0],t=i.value.trim(),k=ev.target[1];if(!t||k.disabled)return;i.value='';pesan(t,true);k.disabled=true;await balas(t);k.disabled=false};
- pilihan([['Cek status servis',cekStatus]]);
+ pilihan([['Cek status servis',cekStatus],['Beri ulasan',()=>beriUlasan()]]);
  pesan('Assalamu’alaikum, selamat datang di Azzam Cell Harjamukti 👋 Saya asisten otomatis. HP-nya kenapa nih, Kak? Cerita saja.')
  tampilUlasan()}
 /* ringkasan ulasan publik (rata-rata bintang dan komentar terbaru), dari fungsi ulasan_publik() */
@@ -108,13 +108,17 @@ function salam(s,nama){
  const ket={Diterima:'HP sudah kami terima dan menunggu giliran pengerjaan.',Proses:'HP sedang kami kerjakan.'+(s.progres?' Tahap saat ini: '+s.progres+'.':''),Berhasil:'Alhamdulillah, HP sudah selesai diperbaiki.'+(s.diambil?'':' Silakan diambil di toko kami.'),Return:'Mohon maaf, HP belum dapat kami perbaiki.'+(s.diambil?'':' HP sudah dapat diambil kembali.')}[s.status]||'Status: '+s.status;
  return `Yth. Bapak/Ibu${nama?' '+nama:''},\n\nBerikut informasi servis HP ${s.perangkat}:\n${ket}\n\nTanggal masuk: ${tgl(s.masuk)}${s.selesai?'\nTanggal selesai: '+tgl(s.selesai):''}${s.diambil?'\nSudah diambil: '+tgl(s.diambil):''}\n\nTerima kasih atas kepercayaan Bapak/Ibu kepada Azzam Cell.`}
 /* ulasan pelanggan setelah servis berhasil (disimpan ke tabel ulasan) */
-function beriUlasan(id){aksi.innerHTML='<form style="display:flex;flex-wrap:wrap;gap:8px;width:100%"><select required aria-label="Penilaian"><option value="5">★★★★★ Sangat puas</option><option value="4">★★★★ Puas</option><option value="3">★★★ Cukup</option><option value="2">★★ Kurang</option><option value="1">★ Tidak puas</option></select><input maxlength="300" placeholder="Komentar (opsional)" aria-label="Komentar"><button>Kirim ulasan</button></form>';
- aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const b=+ev.target[0].value,k=ev.target[1].value.trim();aksi.innerHTML='';
-  try{const{error}=await db.from('ulasan').insert({servis_id:id,bintang:b,komentar:k||null});if(error)throw error;pesan('Terima kasih atas ulasan Bapak/Ibu.')}
-  catch(err){pesan('Maaf, ulasan belum bisa dikirim. '+(err&&err.message?'Keterangan: '+err.message:'Silakan coba lagi.'))}
-  tombol('Kembali',mulai)}}
+const NOTA='<span style="display:flex;align-items:center;gap:6px"><b>AC-</b><input required inputmode="numeric" maxlength="8" placeholder="angka saja" aria-label="Angka nomor nota" oninput="this.value=this.value.replace(/\\D/g,\'\')" style="width:110px"></span>';
+function beriUlasan(id){chat.innerHTML='';pesan('Silakan isi nomor nota (angkanya saja) dan nama yang tertulis di nota.');
+ aksi.innerHTML='<form style="display:flex;flex-wrap:wrap;gap:8px;width:100%">'+NOTA+'<input required maxlength="80" placeholder="Nama di nota" aria-label="Nama"><select required aria-label="Penilaian"><option value="5">★★★★★ Sangat puas</option><option value="4">★★★★ Puas</option><option value="3">★★★ Cukup</option><option value="2">★★ Kurang</option><option value="1">★ Tidak puas</option></select><input maxlength="300" placeholder="Komentar (opsional)" aria-label="Komentar"><button>Kirim ulasan</button></form>';
+ const f=aksi.firstChild;if(id)f[0].value=id;
+ f.onsubmit=async ev=>{ev.preventDefault();const n=+f[0].value,nama=f[1].value.trim(),b=+f[2].value,k=f[3].value.trim(),tb=f.querySelector('button');if(tb.disabled)return;tb.disabled=true;
+  try{const{data:h,error}=await db.rpc('kirim_ulasan',{p_id:n,p_nama:nama,p_bintang:b,p_komentar:k});if(error)throw error;
+   pesan({ok:'Terima kasih atas ulasan Bapak/Ibu.',sudah:'Nota ini sudah pernah diberi ulasan. Terima kasih.',belum_selesai:'Ulasan bisa diberikan setelah servis selesai.'}[h]||'Nomor nota dan nama tidak cocok. Silakan periksa kembali.');
+   if(h=='ok'||h=='sudah'){aksi.innerHTML='';tombol('Kembali',mulai)}else tb.disabled=false}
+  catch(_){pesan('Maaf, ulasan belum bisa dikirim. Silakan coba lagi.');tb.disabled=false}}}
 function cekStatus(){chat.innerHTML='';pesan('Silakan masukkan nomor nota dan 4 digit terakhir nomor WhatsApp yang Bapak/Ibu daftarkan.');
- aksi.innerHTML='<form style="display:flex;flex-wrap:wrap;gap:8px;width:100%"><input required placeholder="No. nota, contoh: AC-00012" aria-label="Nomor nota"><input required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 digit akhir WA" aria-label="4 digit terakhir WhatsApp"><button>Cek</button></form>';
+ aksi.innerHTML='<form style="display:flex;flex-wrap:wrap;gap:8px;width:100%">'+NOTA+'<input required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 digit akhir WA" aria-label="4 digit terakhir WhatsApp"><button>Cek</button></form>';
  aksi.firstChild.onsubmit=async ev=>{ev.preventDefault();const n=+ev.target[0].value.replace(/\D/g,''),w=ev.target[1].value;aksi.innerHTML='';
   const tunggu=pesan('Mohon tunggu sebentar...');
   try{const{data:d,error}=await db.rpc('cek_status_aman',{p_id:n,p_wa:w});
