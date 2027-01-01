@@ -415,7 +415,7 @@ body.auth .bgw{height:200px}
 const URL_DB='https://bgrynaxgtjlclmyqfskp.supabase.co';
 const KEY='sb_publishable_kzS9jwXu2265kZuNSP8DbQ_qKJ5qmSo';
 const db=supabase.createClient(URL_DB,KEY);
-const GARANSI={'LCD / Layar':'Garansi 7 hari. Tidak berlaku jika pecah, tertekan, atau kena air.','Baterai':'Garansi 30 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.','Konektor cas':'Garansi 14 hari. Tidak berlaku jika kemasukan air atau patah.','Software':'Garansi 3 hari. Data hasil reset tidak dapat dijamin.','Mati total':'Garansi 7 hari untuk kerusakan yang sama.','Kena air':'Tanpa garansi karena korosi dapat muncul kembali.','Lainnya':'Garansi 7 hari untuk bagian yang diperbaiki.'};
+const GARANSI={'LCD / Layar':'Garansi 3 hari. Tidak berlaku jika pecah, tertekan, atau kena air.','Baterai':'Garansi 3 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.','Konektor cas':'Garansi 3 hari. Tidak berlaku jika kemasukan air atau patah.','Software':'Garansi 3 hari. Data hasil reset tidak dapat dijamin.','Mati total':'Garansi 3 hari untuk kerusakan yang sama.','Kena air':'Tanpa garansi karena korosi dapat muncul kembali.','Lainnya':'Garansi 3 hari untuk bagian yang diperbaiki.'};
 const PROGRES=['Sedang dicek','Menunggu sparepart','Proses bongkar','Proses perekatan lem pada LCD','Proses solder','Proses instal software','Uji coba fungsi'];
 let S=[],B=[],P=[],bulan=hari().slice(0,7),cari='';
 const TABS=['Terima','Servis','Harga','Keuangan','Ulasan'];
@@ -572,14 +572,14 @@ function kas(){const l=PB.filter(p=>p.tanggal==tglKas),j=m=>l.filter(p=>p.metode
 const LINK_CEK='https://aplikasi2026.github.io/Azzam-Cell/konsultasi.html';
 function wa(s){
  let hp=String(s.wa).replace(/\D/g,'').replace(/^0/,'62');
- const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${GARANSI[s.jenis]||''}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
+ const isi={Diterima:`HP Bapak/Ibu sudah kami terima.\nKerusakan: ${s.jenis} - ${s.keluhan}\nPerkiraan biaya: ${rp(s.estimasi)}\nApabila berkenan, mohon balas SETUJU agar segera kami kerjakan.`,Proses:`HP Bapak/Ibu sedang kami kerjakan.\nTahap saat ini: ${s.progres}`,Berhasil:`Alhamdulillah, HP Bapak/Ibu sudah selesai diperbaiki dan sudah dapat diambil.\nTotal biaya: ${rp(s.dibayar)}\n${teksGaransi(s)}`,Return:`Mohon maaf, HP Bapak/Ibu belum dapat kami perbaiki${s.alasan?' karena '+s.alasan:''}.\nHP sudah dapat diambil kembali.\nBiaya: ${rp(s.dibayar)}`}[s.status];
  return `https://wa.me/${hp}?text=`+encodeURIComponent(`Halo Bapak/Ibu ${s.nama},\nkami dari Azzam Cell Harjamukti.\n\nNo. nota: ${no(s)}\nPerangkat: ${s.merk} ${s.tipe}\n\n${isi}\n\nProses pengerjaan HP dapat dilihat di:\n${LINK_CEK}\nSilakan klik tombol "Cek status servis", lalu masukkan angka nomor nota di atas dan nama ${s.nama}.\n\nTerima kasih atas kepercayaan Bapak/Ibu.`)}
 /* kartu garansi siap cetak, dibuka di jendela baru */
-function kartuGaransi(id){const s=S.find(x=>x.id==id),lama=HARI_GARANSI[s.jenis]||0,mulai=s.diambil||s.selesai;
+function kartuGaransi(id){const s=S.find(x=>x.id==id),lama=hariGaransi(s),mulai=s.diambil||s.selesai;
  if(s.status!='Berhasil'||!mulai)return popup('Belum bisa','Kartu garansi hanya untuk servis yang sudah berhasil dan diambil.');
  const sampai=lama?new Date(new Date(String(mulai).slice(0,10)+'T00:00:00').getTime()+lama*864e5).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-';
  const w=window.open('','_blank','width=420,height=640');if(!w)return popup('Pop-up diblokir','Izinkan pop-up untuk mencetak kartu garansi.');
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kartu garansi ${no(s)}</title><style>body{font-family:sans-serif;padding:16px;font-size:13px}h2{margin:0 0 6px}.box{border:2px solid #000;border-radius:8px;padding:14px}.ttd{display:flex;justify-content:space-between;margin-top:30px}</style></head><body><div class="box"><h2>Kartu Garansi</h2><div>Azzam Cell Harjamukti</div><hr><div>No. nota: <b>${no(s)}</b></div><div>Nama: <b>${e(s.nama)}</b></div><div>WhatsApp: ${e(s.wa)}</div><div>Perangkat: ${e(s.merk)} ${e(s.tipe)}</div><div>Servis: ${e(s.jenis)}</div><div>Tanggal diambil: ${String(mulai).slice(0,10)}</div><div>Garansi berlaku sampai: <b>${sampai}</b></div><p>${e(GARANSI[s.jenis]||'Tanpa garansi.')}</p><div class="ttd"><div>Konsumen<br><br>(${e(s.nama)})</div><div>Teknisi<br><br>(Azzam Cell)</div></div></div><script>window.onload=()=>print()<\/script></body></html>`);w.document.close()}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kartu garansi ${no(s)}</title><style>body{font-family:sans-serif;padding:16px;font-size:13px}h2{margin:0 0 6px}.box{border:2px solid #000;border-radius:8px;padding:14px}.ttd{display:flex;justify-content:space-between;margin-top:30px}</style></head><body><div class="box"><h2>Kartu Garansi</h2><div>Azzam Cell Harjamukti</div><hr><div>No. nota: <b>${no(s)}</b></div><div>Nama: <b>${e(s.nama)}</b></div><div>WhatsApp: ${e(s.wa)}</div><div>Perangkat: ${e(s.merk)} ${e(s.tipe)}</div><div>Servis: ${e(s.jenis)}</div><div>Tanggal diambil: ${String(mulai).slice(0,10)}</div><div>Garansi berlaku sampai: <b>${sampai}</b></div><p>${e(teksGaransi(s)||'Tanpa garansi.')}</p><div class="ttd"><div>Konsumen<br><br>(${e(s.nama)})</div><div>Teknisi<br><br>(Azzam Cell)</div></div></div><script>window.onload=()=>print()<\/script></body></html>`);w.document.close()}
 /* kerangka loading (skeleton) saat data sedang diambil */
 const skel=()=>`<style>.sk{height:18px;border-radius:10px;margin:14px 0;background:linear-gradient(90deg,#eef3fb 25%,#dbe7f8 50%,#eef3fb 75%);background-size:200% 100%;animation:skan 1.2s infinite}@keyframes skan{to{background-position:-200% 0}}</style><div class="panel"><div class="pb">${'<div class="sk"></div>'.repeat(6)}</div></div>`;
 /* info toko + tanda tangan Azzam Cell (dari tabel info_toko) */
@@ -646,7 +646,7 @@ function nota(id){
  <tbody><tr><td><b>${e(s.jenis)}</b><small>${e(s.keluhan)}</small></td><td class="num">${rp(total)}</td></tr></tbody>
  <tfoot><tr><td>${selesai?'Total biaya':'Estimasi biaya'}</td><td class="num">${rp(total)}</td></tr><tr><td>Sudah dibayar</td><td class="num">${rp(dibayarkan(s.id))}</td></tr><tr><td>Sisa</td><td class="num">${rp(Math.max(0,total-dibayarkan(s.id)))}</td></tr></tfoot></table>
  <p class="bilang">Terbilang: ${terbilang(total)}</p>
- <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?GARANSI[s.jenis]||'':'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
+ <p class="ket">${s.status=='Return'?'HP dikembalikan kepada konsumen. '+e(s.alasan):selesai?teksGaransi(s):'Bawa tanda terima ini saat mengambil HP. Harap cadangkan data penting.'}</p>
  <div class="ttd" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px"><div style="text-align:center"><small>Konsumen</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${s.ttd_konsumen?`<img alt="" src="${s.ttd_konsumen}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>${e(s.nama)}</b></div></div><div style="text-align:center"><small>Teknisi</small><div style="height:72px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">${INFO.ttd_admin?`<img alt="" src="${INFO.ttd_admin}" style="max-height:72px;max-width:100%;object-fit:contain">`:''}</div><div style="border-top:1px solid #1d2a44;padding-top:4px"><b>Azzam Cell</b></div></div></div>
  <div class="acts noprint"><button onclick="print()">Cetak / Simpan PDF</button><a class="btn" target="_blank" href="${e(wa(s))}">Kirim WhatsApp</a><button class="alt" onclick="garansi(${s.id})">Cek garansi</button><button class="alt" onclick="kartuGaransi(${s.id})">Cetak kartu garansi</button><button class="alt" onclick="$('#notaBox').innerHTML=''">Tutup</button></div><div id="garansiBox" class="noprint"></div><div id="ttdKonsumen" class="noprint"></div></div>`;
  $('#nota').scrollIntoView();
@@ -841,7 +841,12 @@ function footer(k){const f=$('#ftr');
   ?`<span class="ft-ic">${FTI.store}${FTI.shield}</span><span class="ft-t">${x.t}<i>|</i>${x.s}</span><span class="ft-ic">${FTI.bars}</span>`
   :`<span class="ft-t plain">${x.t}<i>|</i>${x.s}</span>`}
 /* cari, garansi, pengingat ambil, foto */
-const HARI_GARANSI={'LCD / Layar':7,'Baterai':30,'Konektor cas':14,'Software':3,'Mati total':7,'Lainnya':7};
+/* garansi 3 hari; servis yang selesai sebelum BERLAKU tetap memakai lama garansi yang sudah dijanjikan */
+const BERLAKU='2027-01-02',HARI_LAMA={'LCD / Layar':7,'Baterai':30,'Konektor cas':14,'Software':3,'Mati total':7,'Lainnya':7};
+const HARI_GARANSI=Object.fromEntries(Object.keys(HARI_LAMA).map(k=>[k,3]));
+const janjiLama=s=>s.selesai&&String(s.selesai).slice(0,10)<BERLAKU;
+const hariGaransi=s=>(janjiLama(s)?HARI_LAMA:HARI_GARANSI)[s.jenis]||0;
+const teksGaransi=s=>{const t=GARANSI[s.jenis]||'';return janjiLama(s)&&HARI_LAMA[s.jenis]?t.replace('3 hari',HARI_LAMA[s.jenis]+' hari'):t};
 let cariS='',K=[],KL=[];
 const lewat=d=>Math.round((Date.parse(hari())-Date.parse(String(d).slice(0,10)))/864e5);
 const belumAmbil=()=>S.filter(s=>['Berhasil','Return'].includes(s.status)&&!s.diambil&&s.selesai);
@@ -861,11 +866,11 @@ function pengingat(){const l=belumAmbil();if(TEKNISI||!l.length)return '';
   return `<div class="card"><b>${e(s.nama)} · ${e(s.merk)} ${e(s.tipe)}</b><div>${no(s)} · ${lewat(s.selesai)} hari</div><div class="acts"><a class="btn" target="_blank" href="https://wa.me/${hp}?text=${encodeURIComponent(t)}">Ingatkan via WhatsApp</a><button class="alt" onclick="diambil(${s.id})">Sudah diambil</button></div></div>`}).join('')}
 async function diambil(id){const d=await run(db.from('servis').update({diambil:hari()}).eq('id',id).select());
  if(!d.length)return popup('Gagal','Data tidak tersimpan.');await load()}
-async function garansi(id){const s=S.find(x=>x.id==id),lama=HARI_GARANSI[s.jenis]||0,mulai=s.diambil||s.selesai;
+async function garansi(id){const s=S.find(x=>x.id==id),lama=hariGaransi(s),mulai=s.diambil||s.selesai;
  let h;if(s.status!='Berhasil'||!mulai)h='Belum ada garansi: servis belum berhasil.';else if(!lama)h='Jenis servis ini tanpa garansi.';
  else{const sisa=lama-lewat(mulai);h=sisa>=0?`MASIH BERLAKU (sisa ${sisa} hari)`:`SUDAH HABIS (${-sisa} hari lalu)`}
  K=await run(db.from('klaim').select('*').eq('servis_id',id).order('id',{ascending:false}));
- $('#garansiBox').innerHTML=`<div class="card"><b>${h}</b><div>${e(GARANSI[s.jenis]||'')}</div>${K.map(k=>`<div>${k.tanggal}: ${e(k.catatan)}${k.part_nama?' · '+e(k.part_nama):''}${k.part_toko?' ('+e(k.part_toko)+')':''}</div>`).join('')}
+ $('#garansiBox').innerHTML=`<div class="card"><b>${h}</b><div>${e(teksGaransi(s))}</div>${K.map(k=>`<div>${k.tanggal}: ${e(k.catatan)}${k.part_nama?' · '+e(k.part_nama):''}${k.part_toko?' ('+e(k.part_toko)+')':''}</div>`).join('')}
  <form onsubmit="simpanKlaim(event,${id})"><label>Catatan klaim<input name="catatan" required></label>${'part_nama' in s?`<label>Part yang bermasalah<input name="part_nama" value="${e(s.part_nama)}"></label><label>Toko pemasok<input name="part_toko" value="${e(s.part_toko)}"></label>`:''}<button>Simpan klaim</button></form></div>`}
 async function simpanKlaim(ev,id){ev.preventDefault();await run(db.from('klaim').insert({servis_id:id,tanggal:hari(),...data(ev.target)}));await muatKlaim();await garansi(id)}
 /* foto disimpan di bucket privat 'foto', satu folder per servis */

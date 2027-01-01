@@ -23,13 +23,13 @@ const WA_TOKO='6289667244008';
 
 const db=supabase.createClient('https://bgrynaxgtjlclmyqfskp.supabase.co','sb_publishable_kzS9jwXu2265kZuNSP8DbQ_qKJ5qmSo',{auth:{persistSession:false}});
 const K={
-'LCD / Layar':{cari:'lcd',info:'Layar yang pecah, bergaris, atau gelap umumnya perlu penggantian LCD. Ada kalanya hanya soketnya yang longgar.',g:'Garansi 7 hari. Tidak berlaku jika pecah, tertekan, atau kena air.'},
-'Baterai':{cari:'bat',info:'Baterai yang cepat habis, mati mendadak, atau kembung perlu kami periksa. Jika kembung, mohon tidak dicas lagi demi keamanan.',g:'Garansi 30 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.'},
-'Konektor cas':{cari:'konektor|con[ .]*(cas|tc)|charger',info:'Kendala pengisian daya bisa disebabkan kabel, adaptor, kotoran, atau konektor yang rusak. Silakan coba kabel lain terlebih dahulu.',g:'Garansi 14 hari. Tidak berlaku jika kemasukan air atau patah.'},
+'LCD / Layar':{cari:'lcd',info:'Layar yang pecah, bergaris, atau gelap umumnya perlu penggantian LCD. Ada kalanya hanya soketnya yang longgar.',g:'Garansi 3 hari. Tidak berlaku jika pecah, tertekan, atau kena air.'},
+'Baterai':{cari:'bat',info:'Baterai yang cepat habis, mati mendadak, atau kembung perlu kami periksa. Jika kembung, mohon tidak dicas lagi demi keamanan.',g:'Garansi 3 hari. Tidak berlaku jika baterai kembung karena charger tidak standar.'},
+'Konektor cas':{cari:'konektor|con[ .]*(cas|tc)|charger',info:'Kendala pengisian daya bisa disebabkan kabel, adaptor, kotoran, atau konektor yang rusak. Silakan coba kabel lain terlebih dahulu.',g:'Garansi 3 hari. Tidak berlaku jika kemasukan air atau patah.'},
 'Software':{info:'HP yang hang, bootloop, atau lambat perlu kami periksa. Jika masih menyala, mohon cadangkan data terlebih dahulu.',g:'Garansi 3 hari. Data hasil reset tidak dapat dijamin.'},
-'Mati total':{info:'Penyebabnya bisa dari baterai, tombol, atau mesin, sehingga perlu kami periksa langsung.',g:'Garansi 7 hari untuk kerusakan yang sama.'},
+'Mati total':{info:'Penyebabnya bisa dari baterai, tombol, atau mesin, sehingga perlu kami periksa langsung.',g:'Garansi 3 hari untuk kerusakan yang sama.'},
 'Kena air':{info:'Mohon segera matikan HP, jangan dicas maupun dipanaskan, lalu bawa ke toko kami secepatnya.',g:'Tanpa garansi karena korosi dapat muncul kembali.'},
-'Lainnya':{info:'Silakan sampaikan keluhan Bapak/Ibu kepada teknisi kami. Akan kami periksa terlebih dahulu.',g:'Garansi 7 hari untuk bagian yang diperbaiki.'}};
+'Lainnya':{info:'Silakan sampaikan keluhan Bapak/Ibu kepada teknisi kami. Akan kami periksa terlebih dahulu.',g:'Garansi 3 hari untuk bagian yang diperbaiki.'}};
 const chat=document.getElementById('chat'),aksi=document.getElementById('aksi'),rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
 function pesan(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;chat.append(d);chat.scrollTop=chat.scrollHeight;return d}
 function tombol(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;aksi.append(b)}
