@@ -149,6 +149,6 @@ function cekStatus(){chat.innerHTML='';if(!akun)pesan('Silakan masukkan nomor no
  if(akun){const f=aksi.firstChild;f[0].value=String(akun.n).padStart(5,'0');f[1].value=akun.nama;f.requestSubmit()}}
 mulai();
 /* tautan dari pengingat ulasan langsung membuka form ulasan */
-{const u=+new URLSearchParams(location.search).get('ulasan');if(u>0)beriUlasan(u)}
+{const p=new URLSearchParams(location.search),u=+p.get('ulasan'),nama=(p.get('nama')||'').trim();if(u>0){if(nama)akun={n:u,nama};beriUlasan(u)}}
 
 </script></body></html>
